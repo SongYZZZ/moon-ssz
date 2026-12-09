@@ -1,0 +1,11 @@
+_build/
+target/
+.mooncakes/
+*.wasm
+*.exe
+*.js.map
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
