@@ -48,6 +48,15 @@ fn parse_ssz_path_inner(path_str : String) -> Array[PathSegment] raise {
           "trailing '.' in SSZ path",
         )
       }
+      if chars[i] == '.' {
+        raise make_error(
+          Path,
+          InvalidPath,
+          i,
+          path_str,
+          "consecutive '.' in SSZ path",
+        )
+      }
     } else if ch == '[' {
       i = i + 1
       let start = i
