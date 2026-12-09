@@ -1,6 +1,6 @@
 name = "SongYZZZ/moon-ssz"
 
-version = "0.2.0-dev"
+version = "0.2.0"
 
 readme = "README.md"
 

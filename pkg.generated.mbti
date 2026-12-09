@@ -1,0 +1,422 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "SongYZZZ/moon-ssz"
+
+// Values
+pub const BYTES_PER_CHUNK : Int = 32
+
+pub const MAX_GINDEX_DEPTH : Int = 62
+
+pub const MAX_ZERO_HASH_DEPTH : Int = 64
+
+pub fn bytes_equal(Array[Byte], Array[Byte]) -> Bool
+
+pub fn bytes_to_hex(Array[Byte]) -> String
+
+pub fn bytes_to_hex_raw(Array[Byte]) -> String
+
+pub fn calculate_merkle_root(Array[Byte], Array[Array[Byte]], UInt64) -> Result[Array[Byte], SszError]
+
+pub fn calculate_merkle_root_with_budget(Array[Byte], Array[Array[Byte]], UInt64, SszBudget) -> Result[Array[Byte], SszError]
+
+pub fn calculate_multi_merkle_root(Array[Array[Byte]], Array[Array[Byte]], Array[UInt64]) -> Result[Array[Byte], SszError]
+
+pub fn calculate_multi_merkle_root_with_budget(Array[Array[Byte]], Array[Array[Byte]], Array[UInt64], SszBudget) -> Result[Array[Byte], SszError]
+
+pub fn clone_bytes(Array[Byte]) -> Array[Byte]
+
+pub fn compile_path(SszType, String) -> Result[UInt64, SszError]
+
+pub fn compile_path_with_budget(SszType, String, SszBudget) -> Result[UInt64, SszError]
+
+pub fn compile_paths(SszType, Array[String]) -> Result[Array[UInt64], SszError]
+
+pub fn concat_generalized_indices(Array[UInt64]) -> Result[UInt64, SszError]
+
+pub fn container_fixed_part_length(Array[SszField]) -> Int
+
+pub fn create_multi_proof(SszType, SszValue, Array[UInt64]) -> Result[MultiProof, SszError]
+
+pub fn create_multi_proof_with_budget(SszType, SszValue, Array[UInt64], SszBudget) -> Result[MultiProof, SszError]
+
+pub fn create_single_proof(SszType, SszValue, UInt64) -> Result[SingleProof, SszError]
+
+pub fn create_single_proof_with_budget(SszType, SszValue, UInt64, SszBudget) -> Result[SingleProof, SszError]
+
+pub fn default_value(SszType) -> Result[SszValue, SszError]
+
+pub fn get_branch_indices(UInt64) -> Result[Array[UInt64], SszError]
+
+pub fn get_generalized_index_bit(UInt64, Int) -> Result[Bool, SszError]
+
+pub fn get_generalized_index_child(UInt64, Bool) -> Result[UInt64, SszError]
+
+pub fn get_generalized_index_from_chunk(Int, UInt64) -> Result[UInt64, SszError]
+
+pub fn get_generalized_index_length(UInt64) -> Result[Int, SszError]
+
+pub fn get_generalized_index_parent(UInt64) -> Result[UInt64, SszError]
+
+pub fn get_generalized_index_sibling(UInt64) -> Result[UInt64, SszError]
+
+pub fn get_helper_indices(Array[UInt64]) -> Result[Array[UInt64], SszError]
+
+pub fn get_helper_indices_with_budget(Array[UInt64], SszBudget) -> Result[Array[UInt64], SszError]
+
+pub fn get_merkle_node(SszType, SszValue, UInt64) -> Result[Array[Byte], SszError]
+
+pub fn get_merkle_node_with_budget(SszType, SszValue, UInt64, SszBudget) -> Result[Array[Byte], SszError]
+
+pub fn get_path_indices(UInt64) -> Result[Array[UInt64], SszError]
+
+pub fn hash_tree_root(SszType, SszValue) -> Result[Array[Byte], SszError]
+
+pub fn hash_tree_root_with_budget(SszType, SszValue, SszBudget) -> Result[Array[Byte], SszError]
+
+pub fn hex_to_bytes(String) -> Result[Array[Byte], SszError]
+
+pub fn join_path(String, String) -> String
+
+pub fn library_version() -> String
+
+pub fn merkle_tree_depth(UInt64) -> Int
+
+pub fn merkleize_chunks(Array[Array[Byte]], UInt64?) -> Result[Array[Byte], SszError]
+
+pub fn merkleize_progressive(Array[Array[Byte]]) -> Result[Array[Byte], SszError]
+
+pub fn mix_in_active_fields(Array[Byte], Array[Bool]) -> Result[Array[Byte], SszError]
+
+pub fn mix_in_length(Array[Byte], UInt64) -> Result[Array[Byte], SszError]
+
+pub fn mix_in_selector(Array[Byte], Int) -> Result[Array[Byte], SszError]
+
+pub fn next_power_of_two_u64(UInt64) -> UInt64
+
+pub fn pack_bits(Array[Bool]) -> Array[Array[Byte]]
+
+pub fn pack_bytes(Array[Byte]) -> Array[Array[Byte]]
+
+pub fn parse_json(String) -> Result[JsonVal, SszError]
+
+pub fn parse_schema_json(String) -> Result[SszType, SszError]
+
+pub fn parse_schema_json_with_budget(String, SszBudget) -> Result[SszType, SszError]
+
+pub fn parse_ssz_path(String) -> Result[Array[PathSegment], SszError]
+
+pub fn parse_uint64_str(String) -> Result[UInt64, SszError]
+
+pub fn prove_by_path(SszType, SszValue, String) -> Result[SingleProof, SszError]
+
+pub fn prove_paths(SszType, SszValue, Array[String]) -> Result[MultiProof, SszError]
+
+pub fn run_cli(Array[String]) -> String
+
+pub fn sha256(Array[Byte]) -> Array[Byte]
+
+pub fn sha256_pair(Array[Byte], Array[Byte]) -> Result[Array[Byte], SszError]
+
+pub fn slice_bytes(Array[Byte], Int, Int) -> Array[Byte]
+
+pub fn ssz_bitlist(UInt64) -> SszType
+
+pub fn ssz_bitvector(Int) -> SszType
+
+pub fn ssz_bool() -> SszType
+
+pub fn ssz_byte_list(UInt64) -> SszType
+
+pub fn ssz_byte_vector(Int) -> SszType
+
+pub fn ssz_container(String, Array[SszField]) -> SszType
+
+pub fn ssz_decode(SszType, Array[Byte]) -> Result[SszValue, SszError]
+
+pub fn ssz_decode_with_budget(SszType, Array[Byte], SszBudget) -> Result[SszValue, SszError]
+
+pub fn ssz_encode(SszType, SszValue) -> Result[Array[Byte], SszError]
+
+pub fn ssz_encode_with_budget(SszType, SszValue, SszBudget) -> Result[Array[Byte], SszError]
+
+pub fn ssz_field(String, SszType) -> SszField
+
+pub fn ssz_list(SszType, UInt64) -> SszType
+
+pub fn ssz_progressive_list(SszType) -> SszType
+
+pub fn ssz_stable_container(String, Array[SszField], Int) -> SszType
+
+pub fn ssz_uint128() -> SszType
+
+pub fn ssz_uint16() -> SszType
+
+pub fn ssz_uint256() -> SszType
+
+pub fn ssz_uint32() -> SszType
+
+pub fn ssz_uint64() -> SszType
+
+pub fn ssz_uint8() -> SszType
+
+pub fn ssz_union(Array[SszType?]) -> SszType
+
+pub fn ssz_vector(SszType, Int) -> SszType
+
+pub fn u64_bit_length(UInt64) -> Int
+
+pub fn u64_to_chunk(UInt64) -> Array[Byte]
+
+pub fn val_bits(Array[Bool]) -> SszValue
+
+pub fn val_bool(Bool) -> SszValue
+
+pub fn val_bytes(Array[Byte]) -> SszValue
+
+pub fn val_container(Array[(String, SszValue)]) -> SszValue
+
+pub fn val_seq(Array[SszValue]) -> SszValue
+
+pub fn val_stable_container(Array[(String, SszValue?)]) -> SszValue
+
+pub fn val_uint128(UInt128) -> SszValue
+
+pub fn val_uint16(Int) -> SszValue
+
+pub fn val_uint256(UInt256) -> SszValue
+
+pub fn val_uint32(UInt) -> SszValue
+
+pub fn val_uint64(UInt64) -> SszValue
+
+pub fn val_uint8(Int) -> SszValue
+
+pub fn val_union(Int, SszValue?) -> SszValue
+
+pub fn validate_schema(SszType, SszBudget) -> Result[Unit, SszError]
+
+pub fn validate_value(SszType, SszValue, SszBudget) -> Result[Unit, SszError]
+
+pub fn value_from_json(SszType, String) -> Result[SszValue, SszError]
+
+pub fn value_from_json_with_budget(SszType, String, SszBudget) -> Result[SszValue, SszError]
+
+pub fn value_to_json(SszValue) -> String
+
+pub fn verify_multi_proof(MultiProof, Array[Byte]) -> Result[Bool, SszError]
+
+pub fn verify_multi_proof_with_budget(MultiProof, Array[Byte], SszBudget) -> Result[Bool, SszError]
+
+pub fn verify_single_proof(SingleProof, Array[Byte]) -> Result[Bool, SszError]
+
+pub fn verify_single_proof_with_budget(SingleProof, Array[Byte], SszBudget) -> Result[Bool, SszError]
+
+pub fn zero_bytes(Int) -> Array[Byte]
+
+pub fn zero_hash(Int) -> Result[Array[Byte], SszError]
+
+// Errors
+pub suberror SszError {
+  SszError(SszErrorStage, SszErrorKind, Int, String, String)
+}
+pub fn SszError::byte_offset(Self) -> Int
+pub fn SszError::kind(Self) -> SszErrorKind
+pub fn SszError::message(Self) -> String
+pub fn SszError::path(Self) -> String
+pub fn SszError::stage(Self) -> SszErrorStage
+pub fn SszError::to_display(Self) -> String
+pub fn SszError::to_json(Self) -> String
+
+// Types and methods
+pub(all) enum JsonVal {
+  JNull
+  JBool(Bool)
+  JNumber(String)
+  JString(String)
+  JArray(Array[JsonVal])
+  JObject(Array[(String, JsonVal)])
+}
+
+pub struct MerkleCache {
+  schema : SszType
+  fields : Array[SszField]
+  depth : Int
+  layers : Array[Array[Array[Byte]]]
+  mut updates : Int
+}
+pub fn MerkleCache::field_count(Self) -> Int
+pub fn MerkleCache::field_root(Self, String) -> Result[Array[Byte], SszError]
+pub fn MerkleCache::new(SszType, SszValue) -> Result[Self, SszError]
+pub fn MerkleCache::new_with_budget(SszType, SszValue, SszBudget) -> Result[Self, SszError]
+pub fn MerkleCache::prove_field(Self, String) -> Result[SingleProof, SszError]
+pub fn MerkleCache::root(Self) -> Array[Byte]
+pub fn MerkleCache::update_count(Self) -> Int
+pub fn MerkleCache::update_field(Self, String, SszValue) -> Result[Array[Byte], SszError]
+pub fn MerkleCache::update_field_with_budget(Self, String, SszValue, SszBudget) -> Result[Array[Byte], SszError]
+
+pub struct MultiProof {
+  gindices : Array[UInt64]
+  leaves : Array[Array[Byte]]
+  helpers : Array[Array[Byte]]
+}
+pub fn MultiProof::new(Array[UInt64], Array[Array[Byte]], Array[Array[Byte]]) -> Self
+pub fn MultiProof::to_json(Self) -> String
+
+pub(all) enum PathSegment {
+  Field(String)
+  Index(UInt64)
+  MetaLength
+  MetaSelector
+  MetaActiveFields
+}
+
+pub struct SingleProof {
+  gindex : UInt64
+  leaf : Array[Byte]
+  branch : Array[Array[Byte]]
+}
+pub fn SingleProof::new(UInt64, Array[Byte], Array[Array[Byte]]) -> Self
+pub fn SingleProof::to_json(Self) -> String
+
+pub struct SszBudget {
+  max_bytes : Int
+  max_depth : Int
+  max_list_elements : Int
+  max_proof_nodes : Int
+  max_gindex_depth : Int
+}
+pub fn SszBudget::default() -> Self
+pub fn SszBudget::new(Int, Int, Int, Int, Int) -> Self
+pub fn SszBudget::strict() -> Self
+pub fn SszBudget::to_string(Self) -> String
+pub fn SszBudget::validate(Self) -> Result[Unit, SszError]
+
+pub(all) enum SszErrorKind {
+  InvalidSchema
+  TypeMismatch
+  InvalidHex
+  InvalidJson
+  InvalidInteger
+  InvalidBool
+  TruncatedInput
+  TrailingBytes
+  InvalidOffset
+  NonMonotonicOffset
+  LengthOutOfBounds
+  UnusedBitsSet
+  MissingSentinelBit
+  InvalidUnionSelector
+  InvalidActiveFields
+  InvalidGindex
+  GindexOverflow
+  InvalidProof
+  InvalidPath
+  BudgetExceeded
+  InternalError
+}
+pub fn SszErrorKind::to_string(Self) -> String
+
+pub(all) enum SszErrorStage {
+  Schema
+  Input
+  Encode
+  Decode
+  Merkle
+  Gindex
+  Proof
+  Path
+  Budget
+}
+pub fn SszErrorStage::to_string(Self) -> String
+
+pub struct SszField {
+  name : String
+  field_type : SszType
+}
+
+pub(all) enum SszType {
+  Bool
+  Uint8
+  Uint16
+  Uint32
+  Uint64
+  Uint128
+  Uint256
+  ByteVector(Int)
+  ByteList(UInt64)
+  Vector(SszType, Int)
+  List(SszType, UInt64)
+  Bitvector(Int)
+  Bitlist(UInt64)
+  Container(String, Array[SszField])
+  Union(Array[SszType?])
+  StableContainer(String, Array[SszField], Int)
+  ProgressiveList(SszType)
+}
+pub fn SszType::basic_byte_size(Self) -> Int
+pub fn SszType::chunk_count(Self) -> UInt64
+pub fn SszType::fixed_byte_length(Self) -> Int?
+pub fn SszType::is_basic(Self) -> Bool
+pub fn SszType::is_variable_size(Self) -> Bool
+pub fn SszType::to_string(Self) -> String
+
+pub(all) enum SszValue {
+  VBool(Bool)
+  VUint8(Int)
+  VUint16(Int)
+  VUint32(UInt)
+  VUint64(UInt64)
+  VUint128(UInt128)
+  VUint256(UInt256)
+  VBytes(Array[Byte])
+  VBits(Array[Bool])
+  VSeq(Array[SszValue])
+  VContainer(Array[(String, SszValue)])
+  VUnion(Int, SszValue?)
+  VStableContainer(Array[(String, SszValue?)])
+}
+pub fn SszValue::equal(Self, Self) -> Bool
+pub fn SszValue::get_field(Self, String) -> Self?
+
+pub struct UInt128 {
+  lo : UInt64
+  hi : UInt64
+}
+pub fn UInt128::compare(Self, Self) -> Int
+pub fn UInt128::equal(Self, Self) -> Bool
+pub fn UInt128::from_decimal(String) -> Result[Self, SszError]
+pub fn UInt128::from_hex(String) -> Result[Self, SszError]
+pub fn UInt128::from_le_bytes(Array[Byte]) -> Result[Self, SszError]
+pub fn UInt128::from_limbs(UInt64, UInt64) -> Self
+pub fn UInt128::from_uint64(UInt64) -> Self
+pub fn UInt128::is_zero(Self) -> Bool
+pub fn UInt128::max_value() -> Self
+pub fn UInt128::parse(String) -> Result[Self, SszError]
+pub fn UInt128::to_decimal(Self) -> String
+pub fn UInt128::to_hex(Self) -> String
+pub fn UInt128::to_le_bytes(Self) -> Array[Byte]
+pub fn UInt128::zero() -> Self
+
+pub struct UInt256 {
+  w0 : UInt64
+  w1 : UInt64
+  w2 : UInt64
+  w3 : UInt64
+}
+pub fn UInt256::compare(Self, Self) -> Int
+pub fn UInt256::equal(Self, Self) -> Bool
+pub fn UInt256::from_decimal(String) -> Result[Self, SszError]
+pub fn UInt256::from_hex(String) -> Result[Self, SszError]
+pub fn UInt256::from_le_bytes(Array[Byte]) -> Result[Self, SszError]
+pub fn UInt256::from_limbs(UInt64, UInt64, UInt64, UInt64) -> Self
+pub fn UInt256::from_uint64(UInt64) -> Self
+pub fn UInt256::is_zero(Self) -> Bool
+pub fn UInt256::max_value() -> Self
+pub fn UInt256::parse(String) -> Result[Self, SszError]
+pub fn UInt256::to_decimal(Self) -> String
+pub fn UInt256::to_hex(Self) -> String
+pub fn UInt256::to_le_bytes(Self) -> Array[Byte]
+pub fn UInt256::zero() -> Self
+
+// Type aliases
+
+// Traits
