@@ -1,0 +1,677 @@
+{
+  "oracle": "ethereum/remerkleable",
+  "total_cases": 84,
+  "valid_codec_htr_cases": 66,
+  "proof_interop_cases": 6,
+  "invalid_rejection_cases": 12,
+  "passed": 84,
+  "failed": 0,
+  "results": [
+    {
+      "case": "bool_false",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "bool_true",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x0100000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint8_0",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint8_255",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0xff00000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint16_0x1234",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 2,
+      "hash_tree_root": "0x3412000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint16_max",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 2,
+      "hash_tree_root": "0xffff000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint32_deadbeef",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 4,
+      "hash_tree_root": "0xefbeadde00000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint32_max",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 4,
+      "hash_tree_root": "0xffffffff00000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint64_0",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 8,
+      "hash_tree_root": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint64_pattern",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 8,
+      "hash_tree_root": "0x0807060504030201000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint64_max",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 8,
+      "hash_tree_root": "0xffffffffffffffff000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint128_large",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 16,
+      "hash_tree_root": "0x15cd5b0700000000000000001000000000000000000000000000000000000000"
+    },
+    {
+      "case": "uint128_max",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 16,
+      "hash_tree_root": "0xffffffffffffffffffffffffffffffff00000000000000000000000000000000"
+    },
+    {
+      "case": "uint256_max",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 32,
+      "hash_tree_root": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    {
+      "case": "uint256_2_128",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 32,
+      "hash_tree_root": "0x0000000000000000000000000000000001000000000000000000000000000000"
+    },
+    {
+      "case": "byte_vector_1",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x0700000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "byte_vector_4",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 4,
+      "hash_tree_root": "0x0714212e00000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "byte_vector_20",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 20,
+      "hash_tree_root": "0x0714212e3b4855626f7c8996a3b0bdcad7e4f1fe000000000000000000000000"
+    },
+    {
+      "case": "byte_vector_32",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 32,
+      "hash_tree_root": "0x0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9a"
+    },
+    {
+      "case": "byte_vector_48",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 48,
+      "hash_tree_root": "0x519c6864c592b09455f8cbb62b38913474a0d7d59e298052e370c65ec229d6a0"
+    },
+    {
+      "case": "byte_vector_96",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 96,
+      "hash_tree_root": "0x79c80850cdaefa1a3525af7d8fdd843e57ea5e81a83a88ac1762d3acd2bc58b3"
+    },
+    {
+      "case": "byte_list_empty",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 0,
+      "hash_tree_root": "0x7a0501f5957bdf9cb3a8ff4966f02265f968658b7a9c62642cba1165e86642f5"
+    },
+    {
+      "case": "byte_list_40",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 40,
+      "hash_tree_root": "0x52841cb8ff6669b3a610319c9c4ae9793eb337b71a3fdc7eb06c910b34a58001"
+    },
+    {
+      "case": "byte_list_sparse_limit",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 4,
+      "hash_tree_root": "0x9d70034979533107587f270d733687bd35b5b0ccfe802eae16a20991489c319c"
+    },
+    {
+      "case": "bitvector_1",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x0100000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "bitvector_7",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x4900000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "bitvector_8",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x4900000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "bitvector_9",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 2,
+      "hash_tree_root": "0x4900000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "bitvector_32",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 4,
+      "hash_tree_root": "0x4992244900000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "bitvector_256",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 32,
+      "hash_tree_root": "0x4992244992244992244992244992244992244992244992244992244992244992"
+    },
+    {
+      "case": "bitvector_257",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 33,
+      "hash_tree_root": "0x77c571049a1de6558a3d5ec7cfbd12d07901b91b1bb32ff4a26353d6493b37fc"
+    },
+    {
+      "case": "bitlist_16_len_0",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0xf5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+    },
+    {
+      "case": "bitlist_16_len_1",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0x56d8a66fbae0300efba7ec2c531973aaae22e7a2ed6ded081b5b32d07a32780a"
+    },
+    {
+      "case": "bitlist_16_len_5",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0xb1ee0d16bcfc1173ae9e16428e36d074e017f546787ca62a3a90283559eb4146"
+    },
+    {
+      "case": "bitlist_16_len_8",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 2,
+      "hash_tree_root": "0xa959e4f7a4a04ef155fde332b07b78b0196318a0c936aad72d1d340617875c4d"
+    },
+    {
+      "case": "bitlist_16_len_9",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 2,
+      "hash_tree_root": "0xcb57d229626b061566a35b0b4d40d7b41227025934361927710c73055c12ca35"
+    },
+    {
+      "case": "bitlist_512_len_255",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 32,
+      "hash_tree_root": "0x966294f447b9111e95ed0af0d01d6e6e8ccf4a53ec3ee2c7e0edfb92d07a803f"
+    },
+    {
+      "case": "bitlist_512_len_256",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 33,
+      "hash_tree_root": "0x39fa92dbfd67ffa6a247c0f57bd5e4d5a110c645394c7b9e5dcdc610509726bc"
+    },
+    {
+      "case": "bitlist_512_len_257",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 33,
+      "hash_tree_root": "0x4588681abd9116326abbca03800c88a87dca6636d40a367967d17ff1b2545adb"
+    },
+    {
+      "case": "vector_uint16_5",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 10,
+      "hash_tree_root": "0x010002002c01a00fffff00000000000000000000000000000000000000000000"
+    },
+    {
+      "case": "vector_uint64_5",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 40,
+      "hash_tree_root": "0xc78ee5718377e1e8ec797d9544b276e1b8a5fdb979d5fdb5ed95863375346d8b"
+    },
+    {
+      "case": "vector_var_bytelist_3",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 16,
+      "hash_tree_root": "0xe38fa47b42878c9eeb1ea1b5a9bf1f41de8af18e7e31e1be81a0ce770c0531ee"
+    },
+    {
+      "case": "list_uint64_empty",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 0,
+      "hash_tree_root": "0x28ba1834a3a7b657460ce79fa3a1d909ab8828fd557659d4d0554a9bdbc0ec30"
+    },
+    {
+      "case": "list_uint64_5",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 40,
+      "hash_tree_root": "0x51509d69c60305791262a3f804384b122542b8641ff82119515ab4a21868218a"
+    },
+    {
+      "case": "list_var_bytelist",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 16,
+      "hash_tree_root": "0x0980595611f572829fe00766d201379329fa73c24dff23ffbb462b71de1d1d94"
+    },
+    {
+      "case": "sparse_list_uint64_2_40_empty",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 0,
+      "hash_tree_root": "0xacff3e632bf8ff27b783ac48086a544d1e920512add91817790d355e09846cd0"
+    },
+    {
+      "case": "sparse_list_uint64_2_40_four",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 32,
+      "hash_tree_root": "0x0003bb0e01dd8bd117cef390e6e1118f1336a12cc08334fb7fc7896ef5a767b6"
+    },
+    {
+      "case": "sparse_list_bytes32_2_40",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 64,
+      "hash_tree_root": "0xd909a8ed84ae9726a97622db758a361a39b6c3aee36cdb88b6cde8e0a2e80ec0"
+    },
+    {
+      "case": "union_none",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0xf5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+    },
+    {
+      "case": "union_uint32",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 5,
+      "hash_tree_root": "0x39f6ac0fb99eba16095431e86a91f6f53af83ba89bcf9b4599f8e398ddea9b47"
+    },
+    {
+      "case": "union_bytelist",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 5,
+      "hash_tree_root": "0x2c45071a93b62a6ffd38af79b5860f92ef360660d9af2105176e86f938af51a7"
+    },
+    {
+      "case": "union_container_checkpoint",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 41,
+      "hash_tree_root": "0xefecc3254c304add64cd9595419a4c401795449c288cb8063f74632ebd9fdf49"
+    },
+    {
+      "case": "eth_checkpoint",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 40,
+      "hash_tree_root": "0xe5fdc70bdbfba783ecb17f23527a0077d0a7368d05151088ed75cbbe6d856677"
+    },
+    {
+      "case": "eth_fork",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 16,
+      "hash_tree_root": "0x00cc4f12f5fa69b338035865de14adbab96bc48b2aa15ba0e3b05ebdf63d996a"
+    },
+    {
+      "case": "eth_eth1_data",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 72,
+      "hash_tree_root": "0x4795a3c7abe324882d4a5700d55701fa05ad5d3fc6928b66f3a85975f1fe2486"
+    },
+    {
+      "case": "eth_beacon_block_header",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 112,
+      "hash_tree_root": "0x68cb6d23d3ab091cd449617f322cf1c07e042adbd1d8aca5414b869804c66bad"
+    },
+    {
+      "case": "eth_attestation_data",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 128,
+      "hash_tree_root": "0xa64c5f1ddf06f62ae3776580a98188edba82e66fbbcdcdf9eeddcb5ffe8a05fd"
+    },
+    {
+      "case": "eth_withdrawal",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 44,
+      "hash_tree_root": "0xac2c203c3fa6c201bea16d67a143f97118d38fa7b438dd11201c16ba7af8052b"
+    },
+    {
+      "case": "eth_deposit_data",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 184,
+      "hash_tree_root": "0xe1b6c56d402ad6f778c9975e4031e813f041c09aab833574b7dbcbf73d8654c1"
+    },
+    {
+      "case": "eth_sync_aggregate",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 160,
+      "hash_tree_root": "0x70fce16be668ffe371136867e1e8ba080b25b093b3039c79164eaeb40cf62fee"
+    },
+    {
+      "case": "eth_signed_beacon_block_header",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 208,
+      "hash_tree_root": "0x3c74fc1f69d6c083ea22ca0caa2c5e95724f213dfc068b0ecaf5bd2a3ac1b2a3"
+    },
+    {
+      "case": "eth_validator",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 121,
+      "hash_tree_root": "0xe0fdb8a1a4e385e468db7d46bde4ed65fcf383849309b5364c41629019899bcb"
+    },
+    {
+      "case": "eth_execution_payload_header",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 576,
+      "hash_tree_root": "0x0c04c191ed4b24cd51390e1147d5b95a0c45344a1fae96682743945cab22b916"
+    },
+    {
+      "case": "mixed_var_container",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 33,
+      "hash_tree_root": "0x3a22ab47f7b075c8b0306637762c5e39baea228eebc793e7041f42ea60a17893"
+    },
+    {
+      "case": "union_holder_container",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 53,
+      "hash_tree_root": "0xc9392445e900cfc9aac4a3c998107c7c2d785f1d08b7f51719ec429bf32f9ba4"
+    },
+    {
+      "case": "nested_beacon_state_lite",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 248,
+      "hash_tree_root": "0xe83eca798f386aeda699ed46f2a3ccf123d6ba5c288f8697e7901e82a7199947"
+    },
+    {
+      "case": "proof_header_state_root",
+      "category": "proof_interop",
+      "passed": true,
+      "paths": [
+        "state_root"
+      ],
+      "gindices": [
+        "11"
+      ],
+      "hash_tree_root": "0x68cb6d23d3ab091cd449617f322cf1c07e042adbd1d8aca5414b869804c66bad"
+    },
+    {
+      "case": "proof_header_multi",
+      "category": "proof_interop",
+      "passed": true,
+      "paths": [
+        "slot",
+        "state_root",
+        "body_root"
+      ],
+      "gindices": [
+        "8",
+        "11",
+        "12"
+      ],
+      "hash_tree_root": "0x68cb6d23d3ab091cd449617f322cf1c07e042adbd1d8aca5414b869804c66bad"
+    },
+    {
+      "case": "proof_exec_header_multi",
+      "category": "proof_interop",
+      "passed": true,
+      "paths": [
+        "block_number",
+        "base_fee_per_gas",
+        "block_hash",
+        "extra_data.__length__"
+      ],
+      "gindices": [
+        "22",
+        "27",
+        "28",
+        "53"
+      ],
+      "hash_tree_root": "0x0c04c191ed4b24cd51390e1147d5b95a0c45344a1fae96682743945cab22b916"
+    },
+    {
+      "case": "proof_nested_state_multi",
+      "category": "proof_interop",
+      "passed": true,
+      "paths": [
+        "slot",
+        "fork.epoch",
+        "validators.__length__",
+        "validators[0].effective_balance",
+        "withdrawals[1].amount"
+      ],
+      "gindices": [
+        "8",
+        "38",
+        "21",
+        "2562",
+        "1415"
+      ],
+      "hash_tree_root": "0xe83eca798f386aeda699ed46f2a3ccf123d6ba5c288f8697e7901e82a7199947"
+    },
+    {
+      "case": "proof_sparse_2_40_list",
+      "category": "proof_interop",
+      "passed": true,
+      "paths": [
+        "[0]",
+        "__length__"
+      ],
+      "gindices": [
+        "549755813888",
+        "3"
+      ],
+      "hash_tree_root": "0x0003bb0e01dd8bd117cef390e6e1118f1336a12cc08334fb7fc7896ef5a767b6"
+    },
+    {
+      "case": "proof_union_holder",
+      "category": "proof_interop",
+      "passed": true,
+      "paths": [
+        "id",
+        "payload.__selector__",
+        "payload[3].epoch"
+      ],
+      "gindices": [
+        "2",
+        "7",
+        "12"
+      ],
+      "hash_tree_root": "0xc9392445e900cfc9aac4a3c998107c7c2d785f1d08b7f51719ec429bf32f9ba4"
+    },
+    {
+      "case": "invalid_bool_0x02",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": false,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": true,
+      "moon_ssz_error_kind": "InvalidBool"
+    },
+    {
+      "case": "invalid_bool_trailing",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "TrailingBytes"
+    },
+    {
+      "case": "invalid_uint32_truncated",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "TruncatedInput"
+    },
+    {
+      "case": "invalid_uint32_trailing",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "TrailingBytes"
+    },
+    {
+      "case": "invalid_bitvector_unused_high_bit",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "UnusedBitsSet"
+    },
+    {
+      "case": "invalid_bitlist_empty",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "MissingSentinelBit"
+    },
+    {
+      "case": "invalid_bitlist_trailing_zero",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "MissingSentinelBit"
+    },
+    {
+      "case": "invalid_bitlist_over_limit",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "LengthOutOfBounds"
+    },
+    {
+      "case": "invalid_container_non_monotonic_offsets",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "NonMonotonicOffset"
+    },
+    {
+      "case": "invalid_union_oob_selector",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "InvalidUnionSelector"
+    },
+    {
+      "case": "invalid_union_none_trailing",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": false,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": true,
+      "moon_ssz_error_kind": "TrailingBytes"
+    },
+    {
+      "case": "invalid_var_list_bad_first_offset",
+      "category": "invalid_rejection",
+      "passed": true,
+      "remerkleable_rejected": true,
+      "moon_ssz_rejected": true,
+      "moon_ssz_stricter_than_remerkleable": false,
+      "moon_ssz_error_kind": "InvalidOffset"
+    }
+  ]
+}
