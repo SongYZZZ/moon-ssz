@@ -12,7 +12,7 @@ pub(all) enum JsonVal {
 ///|
 priv struct JsonParser {
   chars : Array[Char]
-  mut pos : Int
+  mut pos : Int32
 }
 
 ///|
@@ -42,7 +42,7 @@ fn JsonParser::parse_string(self : JsonParser) -> String raise {
     raise make_error(Input, InvalidJson, self.pos, "", "expected '\"'")
   }
   self.pos = self.pos + 1
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   while self.pos < self.chars.length() {
     let ch = self.chars[self.pos]
     self.pos = self.pos + 1
@@ -148,7 +148,7 @@ fn JsonParser::expect_literal(self : JsonParser, lit : String) -> Unit raise {
 ///|
 fn JsonParser::parse_number(self : JsonParser) -> String raise {
   let start = self.pos
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   if self.pos < self.chars.length() && self.chars[self.pos] == '-' {
     sb.write_char('-')
     self.pos = self.pos + 1
@@ -197,7 +197,7 @@ fn JsonParser::parse_number(self : JsonParser) -> String raise {
 }
 
 ///|
-fn JsonParser::parse_value(self : JsonParser, depth : Int) -> JsonVal raise {
+fn JsonParser::parse_value(self : JsonParser, depth : Int32) -> JsonVal raise {
   if depth > 128 {
     raise make_error(
       Budget,
@@ -334,7 +334,7 @@ pub fn parse_json(input : String) -> Result[JsonVal, SszError] {
     for ch in input {
       chars.push(ch)
     }
-    let parser : JsonParser = { chars, pos: 0 }
+    let parser : JsonParser = { chars, pos: 0, }
     let v = parser.parse_value(0)
     parser.skip_ws()
     if parser.pos != chars.length() {
@@ -415,7 +415,7 @@ fn json_to_u64(j : JsonVal, path : String) -> UInt64 raise {
 }
 
 ///|
-fn json_to_int(j : JsonVal, max_v : Int, path : String) -> Int raise {
+fn json_to_int(j : JsonVal, max_v : Int32, path : String) -> Int32 raise {
   let v = json_to_u64(j, path)
   if v > max_v.to_uint64() {
     raise make_error(
@@ -433,7 +433,7 @@ fn json_to_int(j : JsonVal, max_v : Int, path : String) -> Int raise {
 fn json_to_ssz_value_inner(
   ty : SszType,
   j : JsonVal,
-  depth : Int,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> SszValue raise {
@@ -929,7 +929,7 @@ pub fn value_from_json_with_budget(
 ///|
 /// Serialize an `SszValue` to canonical JSON.
 pub fn value_to_json(val : SszValue) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   write_value_json(val, sb)
   sb.to_string()
 }

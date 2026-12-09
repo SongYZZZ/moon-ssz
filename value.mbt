@@ -2,9 +2,9 @@
 /// Runtime SSZ value representation paired with an `SszType` schema.
 pub(all) enum SszValue {
   VBool(Bool)
-  VUint8(Int)
-  VUint16(Int)
-  VUint32(UInt)
+  VUint8(Int32)
+  VUint16(Int32)
+  VUint32(UInt32)
   VUint64(UInt64)
   VUint128(UInt128)
   VUint256(UInt256)
@@ -12,7 +12,7 @@ pub(all) enum SszValue {
   VBits(Array[Bool])
   VSeq(Array[SszValue])
   VContainer(Array[(String, SszValue)])
-  VUnion(Int, SszValue?)
+  VUnion(Int32, SszValue?)
   VStableContainer(Array[(String, SszValue?)])
 }
 
@@ -22,17 +22,17 @@ pub fn val_bool(v : Bool) -> SszValue {
 }
 
 ///|
-pub fn val_uint8(v : Int) -> SszValue {
+pub fn val_uint8(v : Int32) -> SszValue {
   VUint8(v)
 }
 
 ///|
-pub fn val_uint16(v : Int) -> SszValue {
+pub fn val_uint16(v : Int32) -> SszValue {
   VUint16(v)
 }
 
 ///|
-pub fn val_uint32(v : UInt) -> SszValue {
+pub fn val_uint32(v : UInt32) -> SszValue {
   VUint32(v)
 }
 
@@ -72,7 +72,7 @@ pub fn val_container(fields : Array[(String, SszValue)]) -> SszValue {
 }
 
 ///|
-pub fn val_union(selector : Int, value : SszValue?) -> SszValue {
+pub fn val_union(selector : Int32, value : SszValue?) -> SszValue {
   VUnion(selector, value)
 }
 
@@ -182,7 +182,7 @@ pub fn SszValue::get_field(self : SszValue, field_name : String) -> SszValue? {
 fn validate_value_inner(
   ty : SszType,
   val : SszValue,
-  depth : Int,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> Unit raise {

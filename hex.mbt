@@ -1,6 +1,6 @@
 ///|
 /// Convert a 4-bit nibble (0..15) to lowercase hexadecimal character.
-fn nibble_to_hex(n : Int) -> Char {
+fn nibble_to_hex(n : Int32) -> Char {
   if n < 10 {
     (48 + n).to_char().unwrap()
   } else {
@@ -10,7 +10,7 @@ fn nibble_to_hex(n : Int) -> Char {
 
 ///|
 /// Parse a single ASCII hex character into 0..15, or return -1 if invalid.
-fn hex_char_to_nibble(ch : Char) -> Int {
+fn hex_char_to_nibble(ch : Char) -> Int32 {
   let c = ch.to_int()
   if c >= 48 && c <= 57 {
     c - 48
@@ -26,7 +26,7 @@ fn hex_char_to_nibble(ch : Char) -> Int {
 ///|
 /// Encode bytes as lowercase hex string without `0x` prefix.
 pub fn bytes_to_hex_raw(data : Array[Byte]) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   for b in data {
     let v = b.to_int() & 0xff
     sb.write_char(nibble_to_hex((v >> 4) & 0x0f))
@@ -117,7 +117,11 @@ pub fn clone_bytes(data : Array[Byte]) -> Array[Byte] {
 
 ///|
 /// Extract a slice [start, end) from a byte array.
-pub fn slice_bytes(data : Array[Byte], start : Int, end : Int) -> Array[Byte] {
+pub fn slice_bytes(
+  data : Array[Byte],
+  start : Int32,
+  end : Int32,
+) -> Array[Byte] {
   let out : Array[Byte] = []
   for i = start; i < end; i = i + 1 {
     out.push(data[i])
@@ -127,7 +131,7 @@ pub fn slice_bytes(data : Array[Byte], start : Int, end : Int) -> Array[Byte] {
 
 ///|
 /// Create a zero-filled byte array of exact length `n`.
-pub fn zero_bytes(n : Int) -> Array[Byte] {
+pub fn zero_bytes(n : Int32) -> Array[Byte] {
   let out : Array[Byte] = []
   for _i = 0; _i < n; _i = _i + 1 {
     out.push(b'\x00')

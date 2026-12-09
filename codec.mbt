@@ -1,11 +1,11 @@
 ///|
-fn write_le_u16(out : Array[Byte], v : Int) -> Unit {
+fn write_le_u16(out : Array[Byte], v : Int32) -> Unit {
   out.push((v & 0xff).to_byte())
   out.push(((v >> 8) & 0xff).to_byte())
 }
 
 ///|
-fn write_le_u32(out : Array[Byte], v : UInt) -> Unit {
+fn write_le_u32(out : Array[Byte], v : UInt32) -> Unit {
   out.push((v & 0xffU).reinterpret_as_int().to_byte())
   out.push(((v >> 8) & 0xffU).reinterpret_as_int().to_byte())
   out.push(((v >> 16) & 0xffU).reinterpret_as_int().to_byte())
@@ -13,12 +13,12 @@ fn write_le_u32(out : Array[Byte], v : UInt) -> Unit {
 }
 
 ///|
-fn read_le_u16(data : Array[Byte], offset : Int) -> Int {
+fn read_le_u16(data : Array[Byte], offset : Int32) -> Int32 {
   (data[offset].to_int() & 0xff) | ((data[offset + 1].to_int() & 0xff) << 8)
 }
 
 ///|
-fn read_le_u32(data : Array[Byte], offset : Int) -> UInt {
+fn read_le_u32(data : Array[Byte], offset : Int32) -> UInt32 {
   let b0 = (data[offset].to_int() & 0xff).reinterpret_as_uint()
   let b1 = (data[offset + 1].to_int() & 0xff).reinterpret_as_uint()
   let b2 = (data[offset + 2].to_int() & 0xff).reinterpret_as_uint()
@@ -37,7 +37,7 @@ fn append_bytes(dst : Array[Byte], src : Array[Byte]) -> Unit {
 fn encode_inner(
   ty : SszType,
   val : SszValue,
-  depth : Int,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> Array[Byte] raise {
@@ -367,7 +367,7 @@ fn encode_inner(
 fn encode_sequence(
   elem_ty : SszType,
   items : Array[SszValue],
-  depth : Int,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> Array[Byte] raise {
@@ -453,11 +453,11 @@ pub fn ssz_encode_with_budget(
 
 ///|
 fn checked_offset_to_int(
-  raw : UInt,
-  max_len : Int,
-  err_pos : Int,
+  raw : UInt32,
+  max_len : Int32,
+  err_pos : Int32,
   path : String,
-) -> Int raise {
+) -> Int32 raise {
   let u64 = raw.to_uint64()
   if u64 > max_len.to_uint64() {
     raise make_error(
@@ -475,8 +475,8 @@ fn checked_offset_to_int(
 fn decode_inner(
   ty : SszType,
   data : Array[Byte],
-  base_offset : Int,
-  depth : Int,
+  base_offset : Int32,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> SszValue raise {
@@ -543,7 +543,7 @@ fn decode_inner(
     }
     Uint128 => {
       check_exact_len(len, 16, base_offset, path, "uint128")
-      VUint128({ lo: read_le_u64(data, 0), hi: read_le_u64(data, 8) })
+      VUint128({ lo: read_le_u64(data, 0), hi: read_le_u64(data, 8), })
     }
     Uint256 => {
       check_exact_len(len, 32, base_offset, path, "uint256")
@@ -686,7 +686,7 @@ fn decode_inner(
               "variable Vector expected at least \{offset_table_len} offset bytes, got \{len}",
             )
           }
-          let offsets : Array[Int] = []
+          let offsets : Array[Int32] = []
           for i = 0; i < n; i = i + 1 {
             let raw = read_le_u32(data, i * 4)
             let off = checked_offset_to_int(
@@ -829,7 +829,7 @@ fn decode_inner(
               "variable List count \{count} exceeds budget max_list_elements",
             )
           }
-          let offsets : Array[Int] = [first_off]
+          let offsets : Array[Int32] = [first_off]
           for i = 1; i < count; i = i + 1 {
             let off = checked_offset_to_int(
               read_le_u32(data, i * 4),
@@ -884,8 +884,8 @@ fn decode_inner(
       for _i = 0; _i < fields.length(); _i = _i + 1 {
         decoded_opt.push(None)
       }
-      let var_indices : Array[Int] = []
-      let var_offsets : Array[Int] = []
+      let var_indices : Array[Int32] = []
+      let var_offsets : Array[Int32] = []
       let mut cursor = 0
       for i = 0; i < fields.length(); i = i + 1 {
         let f = fields[i]
@@ -1148,9 +1148,9 @@ fn decode_inner(
 
 ///|
 fn check_exact_len(
-  actual : Int,
-  expected : Int,
-  base_offset : Int,
+  actual : Int32,
+  expected : Int32,
+  base_offset : Int32,
   path : String,
   label : String,
 ) -> Unit raise {

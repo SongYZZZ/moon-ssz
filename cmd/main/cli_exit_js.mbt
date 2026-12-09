@@ -1,6 +1,6 @@
 ///|
 #cfg(target="js")
-extern "js" fn cli_process_exit(code : Int) =
+extern "js" fn cli_process_exit(code : Int32) =
   #| function(code) {
   #|   if (typeof process !== "undefined" && typeof process.exit === "function") {
   #|     process.exit(code);
@@ -9,6 +9,6 @@ extern "js" fn cli_process_exit(code : Int) =
 
 ///|
 #cfg(target="js")
-fn cli_exit(code : Int) -> Unit {
+fn cli_exit(code : Int32) -> Unit {
   cli_process_exit(code)
 }

@@ -12,12 +12,12 @@ pub fn SingleProof::new(
   leaf : Array[Byte],
   branch : Array[Array[Byte]],
 ) -> SingleProof {
-  { gindex, leaf, branch }
+  { gindex, leaf, branch, }
 }
 
 ///|
 pub fn SingleProof::to_json(self : SingleProof) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   sb.write_string("{\"gindex\":\"")
   sb.write_string(self.gindex.to_string())
   sb.write_string("\",\"leaf\":\"")
@@ -150,7 +150,7 @@ pub fn create_single_proof_with_budget(
       let bbits = gindex_to_bits(bi)
       branch.push(resolve_node_by_bits(ty, val, bbits, 0, 0, budget, ""))
     }
-    Ok({ gindex, leaf, branch })
+    Ok({ gindex, leaf, branch, })
   } catch {
     e => Err(unwrap_ssz_error(e))
   }
@@ -210,12 +210,12 @@ pub fn MultiProof::new(
   leaves : Array[Array[Byte]],
   helpers : Array[Array[Byte]],
 ) -> MultiProof {
-  { gindices, leaves, helpers }
+  { gindices, leaves, helpers, }
 }
 
 ///|
 pub fn MultiProof::to_json(self : MultiProof) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   sb.write_string("{\"gindices\":[")
   for i = 0; i < self.gindices.length(); i = i + 1 {
     if i > 0 {
@@ -487,7 +487,7 @@ pub fn create_multi_proof_with_budget(
     for g in gindices {
       out_gindices.push(g)
     }
-    Ok({ gindices: out_gindices, leaves, helpers })
+    Ok({ gindices: out_gindices, leaves, helpers, })
   } catch {
     e => Err(unwrap_ssz_error(e))
   }

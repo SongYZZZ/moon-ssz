@@ -62,7 +62,7 @@ fn parse_u64_array(json_str : String) -> Result[Array[UInt64], String] {
 
 ///|
 fn u64_array_to_json(arr : Array[UInt64]) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   sb.write_char('[')
   for i = 0; i < arr.length(); i = i + 1 {
     if i > 0 {
@@ -78,7 +78,7 @@ fn u64_array_to_json(arr : Array[UInt64]) -> String {
 
 ///|
 /// Run a deterministic built-in micro-benchmark workload across native/js/wasm-gc.
-fn run_builtin_bench(iters : Int) -> String {
+fn run_builtin_bench(iters : Int32) -> String {
   let count = if iters <= 0 {
     100
   } else if iters > 50000 {

@@ -1,10 +1,10 @@
 ///|
 /// Maximum supported generalized index depth (keeps `1UL << depth` safely inside `UInt64`).
-pub const MAX_GINDEX_DEPTH : Int = 62
+pub const MAX_GINDEX_DEPTH : Int32 = 62
 
 ///|
 /// Validate that `gindex` is positive (`>= 1`) and within `max_depth`.
-fn check_gindex(gindex : UInt64, max_depth : Int) -> Int raise {
+fn check_gindex(gindex : UInt64, max_depth : Int32) -> Int32 raise {
   if gindex == 0UL {
     raise make_error(
       Gindex,
@@ -29,7 +29,7 @@ fn check_gindex(gindex : UInt64, max_depth : Int) -> Int raise {
 
 ///|
 /// Return the depth (`floor(log2(index))`) of a generalized index.
-pub fn get_generalized_index_length(index : UInt64) -> Result[Int, SszError] {
+pub fn get_generalized_index_length(index : UInt64) -> Result[Int32, SszError] {
   Ok(check_gindex(index, MAX_GINDEX_DEPTH)) catch {
     e => Err(unwrap_ssz_error(e))
   }
@@ -39,7 +39,7 @@ pub fn get_generalized_index_length(index : UInt64) -> Result[Int, SszError] {
 /// Return the bit at `position` (0 = LSB) of `index` per Ethereum SSZ Merkle Proofs spec.
 pub fn get_generalized_index_bit(
   index : UInt64,
-  position : Int,
+  position : Int32,
 ) -> Result[Bool, SszError] {
   try {
     let _ = check_gindex(index, MAX_GINDEX_DEPTH)
@@ -123,7 +123,7 @@ pub fn get_generalized_index_child(
 /// Construct a generalized index at `(depth, chunk_index)` as `(1 << depth) + chunk_index`,
 /// with strict bounds and overflow checks.
 pub fn get_generalized_index_from_chunk(
-  depth : Int,
+  depth : Int32,
   chunk_index : UInt64,
 ) -> Result[UInt64, SszError] {
   if depth < 0 || depth > MAX_GINDEX_DEPTH {

@@ -60,7 +60,7 @@ fn parse_ssz_path_inner(path_str : String) -> Array[PathSegment] raise {
     } else if ch == '[' {
       i = i + 1
       let start = i
-      let sb = StringBuilder::new()
+      let sb = StringBuilder()
       while i < n && chars[i] != ']' {
         sb.write_char(chars[i])
         i = i + 1
@@ -89,7 +89,7 @@ fn parse_ssz_path_inner(path_str : String) -> Array[PathSegment] raise {
       segs.push(Index(idx))
     } else {
       let start = i
-      let sb = StringBuilder::new()
+      let sb = StringBuilder()
       while i < n && chars[i] != '.' && chars[i] != '[' {
         if chars[i] == ']' {
           raise make_error(

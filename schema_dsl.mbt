@@ -29,8 +29,8 @@ pub fn parse_schema_json_with_budget(
 ///|
 fn schema_from_json_inner(
   j : JsonVal,
-  depth : Int,
-  max_depth : Int,
+  depth : Int32,
+  max_depth : Int32,
   path : String,
 ) -> SszType raise {
   if depth > max_depth {
@@ -190,7 +190,7 @@ fn schema_from_json_inner(
                 max_depth,
                 join_path(path, fname),
               )
-              fields.push({ name: fname, field_type: fty })
+              fields.push({ name: fname, field_type: fty, })
             }
             _ =>
               raise make_error(
@@ -289,7 +289,7 @@ fn schema_from_json_inner(
                 max_depth,
                 join_path(path, fname),
               )
-              fields.push({ name: fname, field_type: fty })
+              fields.push({ name: fname, field_type: fty, })
             }
             _ =>
               raise make_error(

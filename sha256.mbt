@@ -1,6 +1,6 @@
 ///|
 /// FIPS 180-4 SHA-256 round constants K[0..63].
-let sha256_k : FixedArray[UInt] = [
+let sha256_k : FixedArray[UInt32] = [
   0x428a2f98U, 0x71374491U, 0xb5c0fbcfU, 0xe9b5dba5U, 0x3956c25bU, 0x59f111f1U, 0x923f82a4U,
   0xab1c5ed5U, 0xd807aa98U, 0x12835b01U, 0x243185beU, 0x550c7dc3U, 0x72be5d74U, 0x80deb1feU,
   0x9bdc06a7U, 0xc19bf174U, 0xe49b69c1U, 0xefbe4786U, 0x0fc19dc6U, 0x240ca1ccU, 0x2de92c6fU,
@@ -14,12 +14,12 @@ let sha256_k : FixedArray[UInt] = [
 ]
 
 ///|
-fn rotr32(x : UInt, n : Int) -> UInt {
+fn rotr32(x : UInt32, n : Int32) -> UInt32 {
   (x >> n) | (x << (32 - n))
 }
 
 ///|
-fn read_be_u32(buf : Array[Byte], offset : Int) -> UInt {
+fn read_be_u32(buf : Array[Byte], offset : Int32) -> UInt32 {
   let b0 = (buf[offset].to_int() & 0xff).reinterpret_as_uint()
   let b1 = (buf[offset + 1].to_int() & 0xff).reinterpret_as_uint()
   let b2 = (buf[offset + 2].to_int() & 0xff).reinterpret_as_uint()
@@ -28,7 +28,7 @@ fn read_be_u32(buf : Array[Byte], offset : Int) -> UInt {
 }
 
 ///|
-fn write_be_u32(out : Array[Byte], v : UInt) -> Unit {
+fn write_be_u32(out : Array[Byte], v : UInt32) -> Unit {
   out.push(((v >> 24) & 0xffU).reinterpret_as_int().to_byte())
   out.push(((v >> 16) & 0xffU).reinterpret_as_int().to_byte())
   out.push(((v >> 8) & 0xffU).reinterpret_as_int().to_byte())
@@ -53,15 +53,15 @@ pub fn sha256(data : Array[Byte]) -> Array[Byte] {
     let byte_val = ((bit_len >> shift) & 0xffUL).to_int().to_byte()
     padded.push(byte_val)
   }
-  let mut h0 : UInt = 0x6a09e667U
-  let mut h1 : UInt = 0xbb67ae85U
-  let mut h2 : UInt = 0x3c6ef372U
-  let mut h3 : UInt = 0xa54ff53aU
-  let mut h4 : UInt = 0x510e527fU
-  let mut h5 : UInt = 0x9b05688cU
-  let mut h6 : UInt = 0x1f83d9abU
-  let mut h7 : UInt = 0x5be0cd19U
-  let w : FixedArray[UInt] = FixedArray::make(64, 0U)
+  let mut h0 : UInt32 = 0x6a09e667U
+  let mut h1 : UInt32 = 0xbb67ae85U
+  let mut h2 : UInt32 = 0x3c6ef372U
+  let mut h3 : UInt32 = 0xa54ff53aU
+  let mut h4 : UInt32 = 0x510e527fU
+  let mut h5 : UInt32 = 0x9b05688cU
+  let mut h6 : UInt32 = 0x1f83d9abU
+  let mut h7 : UInt32 = 0x5be0cd19U
+  let w : FixedArray[UInt32] = FixedArray::make(64, 0U)
   let mut block_off = 0
   while block_off < padded.length() {
     for i = 0; i < 16; i = i + 1 {
@@ -167,7 +167,7 @@ pub fn sha256_pair(
 
 ///|
 /// Maximum precomputed zero-hash depth (inclusive: 0..64).
-pub const MAX_ZERO_HASH_DEPTH : Int = 64
+pub const MAX_ZERO_HASH_DEPTH : Int32 = 64
 
 ///|
 /// Lazily populated cache of `ZERO_HASHES[0..64]`.
@@ -188,7 +188,7 @@ fn ensure_zero_hashes() -> Unit {
 
 ///|
 /// Internal zero-hash lookup (returns shared immutable slice copy).
-fn zero_hash_inner(depth : Int) -> Array[Byte] raise {
+fn zero_hash_inner(depth : Int32) -> Array[Byte] raise {
   if depth < 0 || depth > MAX_ZERO_HASH_DEPTH {
     raise make_error(
       Merkle,
@@ -205,7 +205,7 @@ fn zero_hash_inner(depth : Int) -> Array[Byte] raise {
 ///|
 /// Return the canonical SSZ zero hash at `depth` (`0 <= depth <= 64`).
 /// `zero_hash(0)` is 32 zero bytes; `zero_hash(d) = sha256(zero_hash(d-1) || zero_hash(d-1))`.
-pub fn zero_hash(depth : Int) -> Result[Array[Byte], SszError] {
+pub fn zero_hash(depth : Int32) -> Result[Array[Byte], SszError] {
   Ok(clone_bytes(zero_hash_inner(depth))) catch {
     e => Err(unwrap_ssz_error(e))
   }

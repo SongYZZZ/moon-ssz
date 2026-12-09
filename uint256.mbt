@@ -16,22 +16,22 @@ pub struct UInt256 {
 
 ///|
 pub fn UInt128::zero() -> UInt128 {
-  { lo: 0UL, hi: 0UL }
+  { lo: 0UL, hi: 0UL, }
 }
 
 ///|
 pub fn UInt128::max_value() -> UInt128 {
-  { lo: 0xffffffffffffffffUL, hi: 0xffffffffffffffffUL }
+  { lo: 0xffffffffffffffffUL, hi: 0xffffffffffffffffUL, }
 }
 
 ///|
 pub fn UInt128::from_uint64(v : UInt64) -> UInt128 {
-  { lo: v, hi: 0UL }
+  { lo: v, hi: 0UL, }
 }
 
 ///|
 pub fn UInt128::from_limbs(lo : UInt64, hi : UInt64) -> UInt128 {
-  { lo, hi }
+  { lo, hi, }
 }
 
 ///|
@@ -45,7 +45,7 @@ pub fn UInt128::equal(self : UInt128, other : UInt128) -> Bool {
 }
 
 ///|
-pub fn UInt128::compare(self : UInt128, other : UInt128) -> Int {
+pub fn UInt128::compare(self : UInt128, other : UInt128) -> Int32 {
   if self.hi < other.hi {
     -1
   } else if self.hi > other.hi {
@@ -60,7 +60,7 @@ pub fn UInt128::compare(self : UInt128, other : UInt128) -> Int {
 }
 
 ///|
-fn read_le_u64(data : Array[Byte], offset : Int) -> UInt64 {
+fn read_le_u64(data : Array[Byte], offset : Int32) -> UInt64 {
   let mut acc : UInt64 = 0UL
   for i = 0; i < 8; i = i + 1 {
     let b = (data[offset + i].to_int() & 0xff).to_uint64()
@@ -97,12 +97,12 @@ pub fn UInt128::from_le_bytes(data : Array[Byte]) -> Result[UInt128, SszError] {
       ),
     )
   }
-  Ok({ lo: read_le_u64(data, 0), hi: read_le_u64(data, 8) })
+  Ok({ lo: read_le_u64(data, 0), hi: read_le_u64(data, 8), })
 }
 
 ///|
 pub fn UInt256::zero() -> UInt256 {
-  { w0: 0UL, w1: 0UL, w2: 0UL, w3: 0UL }
+  { w0: 0UL, w1: 0UL, w2: 0UL, w3: 0UL, }
 }
 
 ///|
@@ -117,7 +117,7 @@ pub fn UInt256::max_value() -> UInt256 {
 
 ///|
 pub fn UInt256::from_uint64(v : UInt64) -> UInt256 {
-  { w0: v, w1: 0UL, w2: 0UL, w3: 0UL }
+  { w0: v, w1: 0UL, w2: 0UL, w3: 0UL, }
 }
 
 ///|
@@ -127,7 +127,7 @@ pub fn UInt256::from_limbs(
   w2 : UInt64,
   w3 : UInt64,
 ) -> UInt256 {
-  { w0, w1, w2, w3 }
+  { w0, w1, w2, w3, }
 }
 
 ///|
@@ -144,7 +144,7 @@ pub fn UInt256::equal(self : UInt256, other : UInt256) -> Bool {
 }
 
 ///|
-pub fn UInt256::compare(self : UInt256, other : UInt256) -> Int {
+pub fn UInt256::compare(self : UInt256, other : UInt256) -> Int32 {
   if self.w3 != other.w3 {
     if self.w3 < other.w3 {
       -1
@@ -208,7 +208,7 @@ pub fn UInt256::from_le_bytes(data : Array[Byte]) -> Result[UInt256, SszError] {
 ///|
 /// Multiply a little-endian byte buffer by 10 and add `digit` (0..9).
 /// Returns `true` if overflow beyond `bytes.length()` occurred.
-fn le_bytes_mul10_add(bytes : Array[Byte], digit : Int) -> Bool {
+fn le_bytes_mul10_add(bytes : Array[Byte], digit : Int32) -> Bool {
   let mut carry = digit
   for i = 0; i < bytes.length(); i = i + 1 {
     let cur = (bytes[i].to_int() & 0xff) * 10 + carry
@@ -220,7 +220,7 @@ fn le_bytes_mul10_add(bytes : Array[Byte], digit : Int) -> Bool {
 
 ///|
 /// Divide a little-endian byte buffer by 10 in place and return the remainder (0..9).
-fn le_bytes_divmod10(bytes : Array[Byte]) -> Int {
+fn le_bytes_divmod10(bytes : Array[Byte]) -> Int32 {
   let mut rem = 0
   let mut i = bytes.length() - 1
   while i >= 0 {
@@ -245,7 +245,7 @@ fn le_bytes_is_zero(bytes : Array[Byte]) -> Bool {
 ///|
 fn parse_decimal_le_bytes(
   input : String,
-  byte_width : Int,
+  byte_width : Int32,
 ) -> Array[Byte] raise {
   let chars : Array[Char] = []
   for ch in input {
@@ -281,7 +281,7 @@ fn parse_decimal_le_bytes(
 }
 
 ///|
-fn parse_hex_le_bytes(input : String, byte_width : Int) -> Array[Byte] raise {
+fn parse_hex_le_bytes(input : String, byte_width : Int32) -> Array[Byte] raise {
   let chars : Array[Char] = []
   for ch in input {
     chars.push(ch)
@@ -295,7 +295,7 @@ fn parse_hex_le_bytes(input : String, byte_width : Int) -> Array[Byte] raise {
   if start >= chars.length() {
     raise make_error(Input, InvalidHex, start, "", "empty hex integer")
   }
-  let digits : Array[Int] = []
+  let digits : Array[Int32] = []
   for i = start; i < chars.length(); i = i + 1 {
     let n = hex_char_to_nibble(chars[i])
     if n < 0 {
@@ -348,7 +348,7 @@ fn le_bytes_to_decimal(bytes : Array[Byte]) -> String {
     let rem = le_bytes_divmod10(work)
     rev_digits.push((48 + rem).to_char().unwrap())
   }
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   let mut i = rev_digits.length() - 1
   while i >= 0 {
     sb.write_char(rev_digits[i])
@@ -359,7 +359,7 @@ fn le_bytes_to_decimal(bytes : Array[Byte]) -> String {
 
 ///|
 fn le_bytes_to_be_hex(bytes : Array[Byte]) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   sb.write_string("0x")
   let mut i = bytes.length() - 1
   while i >= 0 {
@@ -376,7 +376,7 @@ fn le_bytes_to_be_hex(bytes : Array[Byte]) -> String {
 pub fn UInt128::from_decimal(input : String) -> Result[UInt128, SszError] {
   try {
     let le = parse_decimal_le_bytes(input, 16)
-    Ok({ lo: read_le_u64(le, 0), hi: read_le_u64(le, 8) })
+    Ok({ lo: read_le_u64(le, 0), hi: read_le_u64(le, 8), })
   } catch {
     e => Err(unwrap_ssz_error(e))
   }
@@ -387,7 +387,7 @@ pub fn UInt128::from_decimal(input : String) -> Result[UInt128, SszError] {
 pub fn UInt128::from_hex(input : String) -> Result[UInt128, SszError] {
   try {
     let le = parse_hex_le_bytes(input, 16)
-    Ok({ lo: read_le_u64(le, 0), hi: read_le_u64(le, 8) })
+    Ok({ lo: read_le_u64(le, 0), hi: read_le_u64(le, 8), })
   } catch {
     e => Err(unwrap_ssz_error(e))
   }

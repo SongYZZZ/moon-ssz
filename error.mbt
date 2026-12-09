@@ -83,14 +83,14 @@ pub fn SszErrorKind::to_string(self : SszErrorKind) -> String {
 ///|
 /// Structured SSZ error carried across `Result[T, SszError]` boundaries.
 pub suberror SszError {
-  SszError(SszErrorStage, SszErrorKind, Int, String, String)
+  SszError(SszErrorStage, SszErrorKind, Int32, String, String)
 }
 
 ///|
 fn make_error(
   stage : SszErrorStage,
   kind : SszErrorKind,
-  byte_offset : Int,
+  byte_offset : Int32,
   path : String,
   message : String,
 ) -> SszError {
@@ -122,7 +122,7 @@ pub fn SszError::kind(self : SszError) -> SszErrorKind {
 }
 
 ///|
-pub fn SszError::byte_offset(self : SszError) -> Int {
+pub fn SszError::byte_offset(self : SszError) -> Int32 {
   match self {
     SszError(_, _, byte_offset, _, _) => byte_offset
   }
@@ -168,7 +168,7 @@ pub fn SszError::to_json(self : SszError) -> String {
 
 ///|
 fn json_escape(s : String) -> String {
-  let sb = StringBuilder::new()
+  let sb = StringBuilder()
   for ch in s {
     if ch == '"' {
       sb.write_string("\\\"")

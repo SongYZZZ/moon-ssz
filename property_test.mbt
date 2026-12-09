@@ -1,17 +1,17 @@
 ///|
 /// Deterministic Park-Miller PRNG (Schrage method, identical across native/js/wasm-gc).
 struct SszPrng {
-  mut state : Int
+  mut state : Int32
 }
 
 ///|
-fn SszPrng::new(seed : Int) -> SszPrng {
+fn SszPrng::new(seed : Int32) -> SszPrng {
   let s = if seed <= 0 { 123456789 } else { seed % 2147483647 }
-  { state: if s == 0 { 1 } else { s } }
+  { state: if s == 0 { 1 } else { s }, }
 }
 
 ///|
-fn SszPrng::next_int(self : SszPrng) -> Int {
+fn SszPrng::next_int(self : SszPrng) -> Int32 {
   let a = 48271
   let m = 2147483647
   let q = 44488
@@ -24,7 +24,7 @@ fn SszPrng::next_int(self : SszPrng) -> Int {
 }
 
 ///|
-fn SszPrng::next_range(self : SszPrng, bound : Int) -> Int {
+fn SszPrng::next_range(self : SszPrng, bound : Int32) -> Int32 {
   if bound <= 1 {
     0
   } else {
@@ -51,7 +51,7 @@ fn SszPrng::next_u64(self : SszPrng) -> UInt64 {
 }
 
 ///|
-fn SszPrng::next_bytes(self : SszPrng, len : Int) -> Array[Byte] {
+fn SszPrng::next_bytes(self : SszPrng, len : Int32) -> Array[Byte] {
   let out : Array[Byte] = []
   for _i = 0; _i < len; _i = _i + 1 {
     out.push(self.next_byte())
@@ -60,7 +60,7 @@ fn SszPrng::next_bytes(self : SszPrng, len : Int) -> Array[Byte] {
 }
 
 ///|
-fn SszPrng::next_bits(self : SszPrng, len : Int) -> Array[Bool] {
+fn SszPrng::next_bits(self : SszPrng, len : Int32) -> Array[Bool] {
   let out : Array[Bool] = []
   for _i = 0; _i < len; _i = _i + 1 {
     out.push(self.next_bool())

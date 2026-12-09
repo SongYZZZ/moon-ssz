@@ -15,22 +15,22 @@ pub(all) enum SszType {
   Uint64
   Uint128
   Uint256
-  ByteVector(Int)
+  ByteVector(Int32)
   ByteList(UInt64)
-  Vector(SszType, Int)
+  Vector(SszType, Int32)
   List(SszType, UInt64)
-  Bitvector(Int)
+  Bitvector(Int32)
   Bitlist(UInt64)
   Container(String, Array[SszField])
   Union(Array[SszType?])
-  StableContainer(String, Array[SszField], Int)
+  StableContainer(String, Array[SszField], Int32)
   ProgressiveList(SszType)
 }
 
 ///|
 /// Construct a container field descriptor.
 pub fn ssz_field(name : String, field_type : SszType) -> SszField {
-  { name, field_type }
+  { name, field_type, }
 }
 
 ///|
@@ -69,7 +69,7 @@ pub fn ssz_uint256() -> SszType {
 }
 
 ///|
-pub fn ssz_byte_vector(length : Int) -> SszType {
+pub fn ssz_byte_vector(length : Int32) -> SszType {
   ByteVector(length)
 }
 
@@ -79,7 +79,7 @@ pub fn ssz_byte_list(limit : UInt64) -> SszType {
 }
 
 ///|
-pub fn ssz_vector(elem : SszType, length : Int) -> SszType {
+pub fn ssz_vector(elem : SszType, length : Int32) -> SszType {
   Vector(elem, length)
 }
 
@@ -89,7 +89,7 @@ pub fn ssz_list(elem : SszType, limit : UInt64) -> SszType {
 }
 
 ///|
-pub fn ssz_bitvector(length : Int) -> SszType {
+pub fn ssz_bitvector(length : Int32) -> SszType {
   Bitvector(length)
 }
 
@@ -113,7 +113,7 @@ pub fn ssz_union(variants : Array[SszType?]) -> SszType {
 pub fn ssz_stable_container(
   name : String,
   fields : Array[SszField],
-  max_fields : Int,
+  max_fields : Int32,
 ) -> SszType {
   StableContainer(name, fields, max_fields)
 }
@@ -135,7 +135,7 @@ pub fn SszType::is_basic(self : SszType) -> Bool {
 
 ///|
 /// Byte size of an SSZ basic type, or 0 if composite.
-pub fn SszType::basic_byte_size(self : SszType) -> Int {
+pub fn SszType::basic_byte_size(self : SszType) -> Int32 {
   match self {
     Bool | Uint8 => 1
     Uint16 => 2
@@ -169,7 +169,7 @@ pub fn SszType::is_variable_size(self : SszType) -> Bool {
 
 ///|
 /// Fixed-size serialized byte length for fixed-size types, or `None` for variable-size types.
-pub fn SszType::fixed_byte_length(self : SszType) -> Int? {
+pub fn SszType::fixed_byte_length(self : SszType) -> Int32? {
   match self {
     Bool | Uint8 => Some(1)
     Uint16 => Some(2)
@@ -201,7 +201,7 @@ pub fn SszType::fixed_byte_length(self : SszType) -> Int? {
 
 ///|
 /// Length of the fixed part (bytes before variable heap) for a Container.
-pub fn container_fixed_part_length(fields : Array[SszField]) -> Int {
+pub fn container_fixed_part_length(fields : Array[SszField]) -> Int32 {
   let mut total = 0
   for f in fields {
     match f.field_type.fixed_byte_length() {
@@ -215,8 +215,8 @@ pub fn container_fixed_part_length(fields : Array[SszField]) -> Int {
 ///|
 fn validate_schema_inner(
   ty : SszType,
-  depth : Int,
-  max_depth : Int,
+  depth : Int32,
+  max_depth : Int32,
   path : String,
 ) -> Unit raise {
   if depth > max_depth {
@@ -437,7 +437,7 @@ pub fn SszType::to_string(self : SszType) -> String {
     Bitvector(n) => "Bitvector[\{n}]"
     Bitlist(limit) => "Bitlist[\{limit}]"
     Container(name, fields) => {
-      let sb = StringBuilder::new()
+      let sb = StringBuilder()
       sb.write_string("Container(")
       sb.write_string(name)
       sb.write_string("{")
@@ -453,7 +453,7 @@ pub fn SszType::to_string(self : SszType) -> String {
       sb.to_string()
     }
     Union(variants) => {
-      let sb = StringBuilder::new()
+      let sb = StringBuilder()
       sb.write_string("Union[")
       for i = 0; i < variants.length(); i = i + 1 {
         if i > 0 {
@@ -468,7 +468,7 @@ pub fn SszType::to_string(self : SszType) -> String {
       sb.to_string()
     }
     StableContainer(name, fields, max_fields) => {
-      let sb = StringBuilder::new()
+      let sb = StringBuilder()
       sb.write_string("StableContainer(")
       sb.write_string(name)
       sb.write_string("[\{max_fields}]{")

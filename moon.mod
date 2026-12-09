@@ -22,4 +22,4 @@ keywords = [
   "moonbit",
 ]
 
-warnings = "-reserved_keyword"
+warnings = "-reserved_keyword-result_error_return-test_unqualified_package"

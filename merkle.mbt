@@ -1,10 +1,10 @@
 ///|
 /// SSZ Merkleization chunk size in bytes.
-pub const BYTES_PER_CHUNK : Int = 32
+pub const BYTES_PER_CHUNK : Int32 = 32
 
 ///|
 /// Number of bits required to represent `n` (0 for n == 0).
-pub fn u64_bit_length(n : UInt64) -> Int {
+pub fn u64_bit_length(n : UInt64) -> Int32 {
   let mut x = n
   let mut bits = 0
   while x > 0UL {
@@ -17,7 +17,7 @@ pub fn u64_bit_length(n : UInt64) -> Int {
 ///|
 /// Compute binary Merkle tree depth for a given chunk count (ceiling log2).
 /// Returns 0 for `chunk_count <= 1`.
-pub fn merkle_tree_depth(chunk_count : UInt64) -> Int {
+pub fn merkle_tree_depth(chunk_count : UInt64) -> Int32 {
   if chunk_count <= 1UL {
     0
   } else {
@@ -217,7 +217,7 @@ pub fn mix_in_length(
 /// Mix an SSZ Union selector into its value root (`sha256(root || u64_le_chunk(selector))`).
 pub fn mix_in_selector(
   root : Array[Byte],
-  selector : Int,
+  selector : Int32,
 ) -> Result[Array[Byte], SszError] {
   if root.length() != 32 {
     return Err(
@@ -278,7 +278,7 @@ pub fn mix_in_active_fields(
 /// Recursive step returns `sha256(merkleize(chunks[0..num_leaves], num_leaves) || merkleize_progressive(chunks[num_leaves..], num_leaves * 4))`.
 fn merkleize_progressive_inner(
   chunks : Array[Array[Byte]],
-  start : Int,
+  start : Int32,
   num_leaves : UInt64,
   path : String,
 ) -> Array[Byte] raise {
@@ -341,9 +341,9 @@ pub fn merkleize_progressive(
 /// `prefix_index` is the 0-based index of the subtree at level `prefix_len = total_depth - sub_depth`.
 fn sparse_chunk_node(
   chunks : Array[Array[Byte]],
-  total_depth : Int,
+  total_depth : Int32,
   prefix_index : UInt64,
-  sub_depth : Int,
+  sub_depth : Int32,
   path : String,
 ) -> Array[Byte] raise {
   if sub_depth < 0 || sub_depth > MAX_ZERO_HASH_DEPTH {
@@ -402,7 +402,7 @@ fn sparse_chunk_node(
 fn hash_tree_root_inner(
   ty : SszType,
   val : SszValue,
-  depth : Int,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> Array[Byte] raise {
@@ -759,8 +759,8 @@ fn resolve_node_by_bits(
   ty : SszType,
   val : SszValue,
   bits : Array[Bool],
-  bit_pos : Int,
-  depth : Int,
+  bit_pos : Int32,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> Array[Byte] raise {
@@ -1301,7 +1301,7 @@ fn resolve_node_by_bits(
 }
 
 ///|
-fn bits_to_u64(bits : Array[Bool], start : Int, count : Int) -> UInt64 {
+fn bits_to_u64(bits : Array[Bool], start : Int32, count : Int32) -> UInt64 {
   let mut acc : UInt64 = 0UL
   for i = 0; i < count; i = i + 1 {
     acc = (acc << 1) | (if bits[start + i] { 1UL } else { 0UL })
@@ -1376,10 +1376,10 @@ fn resolve_progressive_bits(
   elem_ty : SszType,
   items : Array[SszValue],
   bits : Array[Bool],
-  bit_pos : Int,
-  start_chunk : Int,
+  bit_pos : Int32,
+  start_chunk : Int32,
   num_leaves : UInt64,
-  depth : Int,
+  depth : Int32,
   budget : SszBudget,
   path : String,
 ) -> Array[Byte] raise {

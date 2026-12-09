@@ -2,11 +2,11 @@
 /// Resource budget guarding decoding, Merkleization, and proof verification
 /// against oversized inputs, deep nesting, or proof-node amplification.
 pub struct SszBudget {
-  max_bytes : Int
-  max_depth : Int
-  max_list_elements : Int
-  max_proof_nodes : Int
-  max_gindex_depth : Int
+  max_bytes : Int32
+  max_depth : Int32
+  max_list_elements : Int32
+  max_proof_nodes : Int32
+  max_gindex_depth : Int32
 }
 
 ///|
@@ -36,13 +36,19 @@ pub fn SszBudget::strict() -> SszBudget {
 ///|
 /// Construct a custom resource budget.
 pub fn SszBudget::new(
-  max_bytes : Int,
-  max_depth : Int,
-  max_list_elements : Int,
-  max_proof_nodes : Int,
-  max_gindex_depth : Int,
+  max_bytes : Int32,
+  max_depth : Int32,
+  max_list_elements : Int32,
+  max_proof_nodes : Int32,
+  max_gindex_depth : Int32,
 ) -> SszBudget {
-  { max_bytes, max_depth, max_list_elements, max_proof_nodes, max_gindex_depth }
+  {
+    max_bytes,
+    max_depth,
+    max_list_elements,
+    max_proof_nodes,
+    max_gindex_depth,
+  }
 }
 
 ///|

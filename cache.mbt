@@ -5,11 +5,11 @@
 pub struct MerkleCache {
   schema : SszType
   fields : Array[SszField]
-  depth : Int
+  depth : Int32
   /// `layers[0]` holds leaf roots (length = 2^depth, zero-padded);
   /// `layers[depth][0]` holds the current container HashTreeRoot.
   layers : Array[Array[Array[Byte]]]
-  mut updates : Int
+  mut updates : Int32
 }
 
 ///|
@@ -74,7 +74,7 @@ pub fn MerkleCache::new_with_budget(
           layers.push(next)
           prev = next
         }
-        Ok({ schema, fields, depth, layers, updates: 0 })
+        Ok({ schema, fields, depth, layers, updates: 0, })
       }
       _ =>
         raise make_error(
@@ -98,13 +98,13 @@ pub fn MerkleCache::root(self : MerkleCache) -> Array[Byte] {
 
 ///|
 /// Return the number of container fields tracked by this cache.
-pub fn MerkleCache::field_count(self : MerkleCache) -> Int {
+pub fn MerkleCache::field_count(self : MerkleCache) -> Int32 {
   self.fields.length()
 }
 
 ///|
 /// Return the number of incremental field updates applied since creation.
-pub fn MerkleCache::update_count(self : MerkleCache) -> Int {
+pub fn MerkleCache::update_count(self : MerkleCache) -> Int32 {
   self.updates
 }
 
@@ -112,7 +112,7 @@ pub fn MerkleCache::update_count(self : MerkleCache) -> Int {
 fn MerkleCache::find_field_index(
   self : MerkleCache,
   field_name : String,
-) -> Int raise {
+) -> Int32 raise {
   for i = 0; i < self.fields.length(); i = i + 1 {
     if self.fields[i].name == field_name {
       return i
