@@ -274,6 +274,74 @@ fn encode_inner(
         }
       }
     }
+    (StableContainer(name, fields, max_fields), VStableContainer(entries)) => {
+      if entries.length() != fields.length() {
+        raise make_error(
+          Encode,
+          TypeMismatch,
+          0,
+          path,
+          "StableContainer '\{name}' expected \{fields.length()} fields, got \{entries.length()}",
+        )
+      }
+      let active_bits : Array[Bool] = []
+      let active_fields : Array[SszField] = []
+      let active_entries : Array[(String, SszValue)] = []
+      for i = 0; i < fields.length(); i = i + 1 {
+        let f = fields[i]
+        let (ename, eopt) = entries[i]
+        if ename != f.name {
+          raise make_error(
+            Encode,
+            TypeMismatch,
+            0,
+            join_path(path, f.name),
+            "StableContainer '\{name}' expected field '\{f.name}', got '\{ename}'",
+          )
+        }
+        match eopt {
+          None => active_bits.push(false)
+          Some(v) => {
+            active_bits.push(true)
+            active_fields.push(f)
+            active_entries.push((f.name, v))
+          }
+        }
+      }
+      while active_bits.length() < max_fields {
+        active_bits.push(false)
+      }
+      let buf = encode_inner(
+        Bitvector(max_fields),
+        VBits(active_bits),
+        depth + 1,
+        budget,
+        join_path(path, "__active_fields__"),
+      )
+      if active_fields.length() > 0 {
+        let sub = encode_inner(
+          Container(name, active_fields),
+          VContainer(active_entries),
+          depth + 1,
+          budget,
+          path,
+        )
+        append_bytes(buf, sub)
+      }
+      buf
+    }
+    (ProgressiveList(elem_ty), VSeq(items)) => {
+      if items.length() > budget.max_list_elements {
+        raise make_error(
+          Budget,
+          BudgetExceeded,
+          0,
+          path,
+          "ProgressiveList length \{items.length()} exceeds budget max_list_elements",
+        )
+      }
+      encode_sequence(elem_ty, items, depth, budget, path)
+    }
     _ =>
       raise make_error(
         Encode,
@@ -968,6 +1036,113 @@ fn decode_inner(
         }
       }
     }
+    StableContainer(name, fields, max_fields) => {
+      let bv_len = (max_fields + 7) / 8
+      if len < bv_len {
+        raise make_error(
+          Decode,
+          TruncatedInput,
+          base_offset,
+          path,
+          "StableContainer '\{name}' requires at least \{bv_len} active_fields bytes, got \{len}",
+        )
+      }
+      let bv_slice = slice_bytes(data, 0, bv_len)
+      let active_bits = match
+        decode_inner(
+          Bitvector(max_fields),
+          bv_slice,
+          base_offset,
+          depth + 1,
+          budget,
+          join_path(path, "__active_fields__"),
+        ) {
+        VBits(bs) => bs
+        _ =>
+          raise make_error(
+            Decode,
+            InternalError,
+            base_offset,
+            path,
+            "unexpected non-bitvector for active_fields",
+          )
+      }
+      for i = fields.length(); i < max_fields; i = i + 1 {
+        if active_bits[i] {
+          raise make_error(
+            Decode,
+            InvalidActiveFields,
+            base_offset + i / 8,
+            join_path(path, "__active_fields__"),
+            "StableContainer '\{name}' active bit \{i} set beyond declared field count \{fields.length()}",
+          )
+        }
+      }
+      let active_fields : Array[SszField] = []
+      for i = 0; i < fields.length(); i = i + 1 {
+        if active_bits[i] {
+          active_fields.push(fields[i])
+        }
+      }
+      let rest = slice_bytes(data, bv_len, len)
+      if active_fields.length() == 0 {
+        if rest.length() != 0 {
+          raise make_error(
+            Decode,
+            TrailingBytes,
+            base_offset + bv_len,
+            path,
+            "StableContainer '\{name}' with no active fields has \{rest.length()} trailing bytes",
+          )
+        }
+        let entries : Array[(String, SszValue?)] = []
+        for f in fields {
+          entries.push((f.name, None))
+        }
+        VStableContainer(entries)
+      } else {
+        let sub_val = decode_inner(
+          Container(name, active_fields),
+          rest,
+          base_offset + bv_len,
+          depth + 1,
+          budget,
+          path,
+        )
+        let sub_entries = match sub_val {
+          VContainer(es) => es
+          _ =>
+            raise make_error(
+              Decode,
+              InternalError,
+              base_offset + bv_len,
+              path,
+              "unexpected non-container decoded for StableContainer payload",
+            )
+        }
+        let entries : Array[(String, SszValue?)] = []
+        let mut active_cursor = 0
+        for i = 0; i < fields.length(); i = i + 1 {
+          if active_bits[i] {
+            let (_, v) = sub_entries[active_cursor]
+            entries.push((fields[i].name, Some(v)))
+            active_cursor = active_cursor + 1
+          } else {
+            entries.push((fields[i].name, None))
+          }
+        }
+        VStableContainer(entries)
+      }
+    }
+    ProgressiveList(elem_ty) =>
+      decode_inner(
+        List(elem_ty, 0xffffffffffffffffUL),
+        data,
+        base_offset,
+        depth,
+        budget,
+        path,
+      )
   }
 }
 

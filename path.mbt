@@ -162,7 +162,7 @@ pub fn compile_path_with_budget(
       match seg {
         MetaLength =>
           match cur_ty {
-            List(_, _) | ByteList(_) | Bitlist(_) => {
+            List(_, _) | ByteList(_) | Bitlist(_) | ProgressiveList(_) => {
               gindex = append_gindex(gindex, 3UL, path_str)
               terminal = true
             }
@@ -172,7 +172,7 @@ pub fn compile_path_with_budget(
                 InvalidPath,
                 0,
                 path_str,
-                "__length__ is only valid on List, ByteList, or Bitlist",
+                "__length__ is only valid on List, ByteList, Bitlist, or ProgressiveList",
               )
           }
         MetaSelector =>
@@ -191,13 +191,20 @@ pub fn compile_path_with_budget(
               )
           }
         MetaActiveFields =>
-          raise make_error(
-            Path,
-            InvalidPath,
-            0,
-            path_str,
-            "__active_fields__ is only valid on StableContainer types",
-          )
+          match cur_ty {
+            StableContainer(_, _, max_fields) => {
+              gindex = append_gindex(gindex, 3UL, path_str)
+              cur_ty = Bitvector(max_fields)
+            }
+            _ =>
+              raise make_error(
+                Path,
+                InvalidPath,
+                0,
+                path_str,
+                "__active_fields__ is only valid on StableContainer types",
+              )
+          }
         Field(fname) =>
           match cur_ty {
             Container(cname, fields) => {
@@ -218,6 +225,33 @@ pub fn compile_path_with_budget(
                 )
               }
               let depth = merkle_tree_depth(fields.length().to_uint64())
+              let rel = match
+                get_generalized_index_from_chunk(depth, found.to_uint64()) {
+                Ok(r) => r
+                Err(e) => raise e
+              }
+              gindex = append_gindex(gindex, rel, path_str)
+              cur_ty = fields[found].field_type
+            }
+            StableContainer(cname, fields, max_fields) => {
+              let mut found = -1
+              for i = 0; i < fields.length(); i = i + 1 {
+                if fields[i].name == fname {
+                  found = i
+                  break
+                }
+              }
+              if found < 0 {
+                raise make_error(
+                  Path,
+                  InvalidPath,
+                  0,
+                  path_str,
+                  "StableContainer '\{cname}' has no field '\{fname}'",
+                )
+              }
+              gindex = append_gindex(gindex, 2UL, path_str)
+              let depth = merkle_tree_depth(max_fields.to_uint64())
               let rel = match
                 get_generalized_index_from_chunk(depth, found.to_uint64()) {
                 Ok(r) => r
@@ -398,6 +432,38 @@ pub fn compile_path_with_budget(
               match variants[idx.to_int()] {
                 None => terminal = true
                 Some(vty) => cur_ty = vty
+              }
+            }
+            ProgressiveList(elem_ty) => {
+              // Descend into progressive data root (left child = 2).
+              gindex = append_gindex(gindex, 2UL, path_str)
+              let target_chunk = if elem_ty.is_basic() {
+                let elems_per_chunk = (32 / elem_ty.basic_byte_size()).to_uint64()
+                idx / elems_per_chunk
+              } else {
+                idx
+              }
+              // Walk progressive tiers: capacities 1, 4, 16, 64, ...
+              let mut remaining = target_chunk
+              let mut cap : UInt64 = 1UL
+              while remaining >= cap {
+                remaining = remaining - cap
+                gindex = append_gindex(gindex, 3UL, path_str)
+                cap = cap << 2
+              }
+              // Take left subtree of capacity `cap`, then chunk index `remaining`.
+              gindex = append_gindex(gindex, 2UL, path_str)
+              let tier_depth = merkle_tree_depth(cap)
+              let rel = match
+                get_generalized_index_from_chunk(tier_depth, remaining) {
+                Ok(r) => r
+                Err(e) => raise e
+              }
+              gindex = append_gindex(gindex, rel, path_str)
+              if elem_ty.is_basic() {
+                terminal = true
+              } else {
+                cur_ty = elem_ty
               }
             }
             _ =>

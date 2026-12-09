@@ -23,6 +23,8 @@ pub(all) enum SszType {
   Bitlist(UInt64)
   Container(String, Array[SszField])
   Union(Array[SszType?])
+  StableContainer(String, Array[SszField], Int)
+  ProgressiveList(SszType)
 }
 
 ///|
@@ -107,6 +109,22 @@ pub fn ssz_union(variants : Array[SszType?]) -> SszType {
 }
 
 ///|
+/// Construct an EIP-7495 `StableContainer[max_fields]` schema.
+pub fn ssz_stable_container(
+  name : String,
+  fields : Array[SszField],
+  max_fields : Int,
+) -> SszType {
+  StableContainer(name, fields, max_fields)
+}
+
+///|
+/// Construct an EIP-7916 `ProgressiveList[elem]` schema.
+pub fn ssz_progressive_list(elem : SszType) -> SszType {
+  ProgressiveList(elem)
+}
+
+///|
 /// Returns true iff `self` is an SSZ basic type (`Bool` or `UintN`).
 pub fn SszType::is_basic(self : SszType) -> Bool {
   match self {
@@ -136,6 +154,7 @@ pub fn SszType::is_variable_size(self : SszType) -> Bool {
     Bool | Uint8 | Uint16 | Uint32 | Uint64 | Uint128 | Uint256 => false
     ByteVector(_) | Bitvector(_) => false
     ByteList(_) | List(_, _) | Bitlist(_) | Union(_) => true
+    StableContainer(_, _, _) | ProgressiveList(_) => true
     Vector(elem, _) => elem.is_variable_size()
     Container(_, fields) => {
       for f in fields {
@@ -176,6 +195,7 @@ pub fn SszType::fixed_byte_length(self : SszType) -> Int? {
       Some(total)
     }
     ByteList(_) | List(_, _) | Bitlist(_) | Union(_) => None
+    StableContainer(_, _, _) | ProgressiveList(_) => None
   }
 }
 
@@ -330,6 +350,57 @@ fn validate_schema_inner(
         )
       }
     }
+    StableContainer(name, fields, max_fields) => {
+      if max_fields <= 0 {
+        raise make_error(
+          Schema,
+          InvalidSchema,
+          0,
+          path,
+          "StableContainer '\{name}' max_fields must be >= 1, got \{max_fields}",
+        )
+      }
+      if fields.length() == 0 || fields.length() > max_fields {
+        raise make_error(
+          Schema,
+          InvalidSchema,
+          0,
+          path,
+          "StableContainer '\{name}' field count \{fields.length()} must be in 1..\{max_fields}",
+        )
+      }
+      for i = 0; i < fields.length(); i = i + 1 {
+        let fi = fields[i]
+        if fi.name.length() == 0 {
+          raise make_error(
+            Schema,
+            InvalidSchema,
+            0,
+            path,
+            "StableContainer '\{name}' has empty field name at index \{i}",
+          )
+        }
+        for j = i + 1; j < fields.length(); j = j + 1 {
+          if fields[j].name == fi.name {
+            raise make_error(
+              Schema,
+              InvalidSchema,
+              0,
+              join_path(path, fi.name),
+              "duplicate field name '\{fi.name}' in StableContainer '\{name}'",
+            )
+          }
+        }
+        validate_schema_inner(
+          fi.field_type,
+          depth + 1,
+          max_depth,
+          join_path(path, fi.name),
+        )
+      }
+    }
+    ProgressiveList(elem) =>
+      validate_schema_inner(elem, depth + 1, max_depth, join_path(path, "[]"))
   }
 }
 
@@ -396,5 +467,22 @@ pub fn SszType::to_string(self : SszType) -> String {
       sb.write_string("]")
       sb.to_string()
     }
+    StableContainer(name, fields, max_fields) => {
+      let sb = StringBuilder::new()
+      sb.write_string("StableContainer(")
+      sb.write_string(name)
+      sb.write_string("[\{max_fields}]{")
+      for i = 0; i < fields.length(); i = i + 1 {
+        if i > 0 {
+          sb.write_string(", ")
+        }
+        sb.write_string(fields[i].name)
+        sb.write_string(": ")
+        sb.write_string(fields[i].field_type.to_string())
+      }
+      sb.write_string("})")
+      sb.to_string()
+    }
+    ProgressiveList(elem) => "ProgressiveList[\{elem.to_string()}]"
   }
 }

@@ -829,6 +829,71 @@ fn json_to_ssz_value_inner(
             "expected JSON object for Union",
           )
       }
+    StableContainer(name, fields, _) =>
+      match j {
+        JObject(entries) => {
+          let out : Array[(String, SszValue?)] = []
+          for f in fields {
+            match jobj_get(entries, f.name) {
+              None | Some(JNull) => out.push((f.name, None))
+              Some(fj) => {
+                let fv = json_to_ssz_value_inner(
+                  f.field_type,
+                  fj,
+                  depth + 1,
+                  budget,
+                  join_path(path, f.name),
+                )
+                out.push((f.name, Some(fv)))
+              }
+            }
+          }
+          VStableContainer(out)
+        }
+        _ =>
+          raise make_error(
+            Input,
+            TypeMismatch,
+            0,
+            path,
+            "expected JSON object for StableContainer '\{name}'",
+          )
+      }
+    ProgressiveList(elem_ty) =>
+      match j {
+        JArray(items) => {
+          if items.length() > budget.max_list_elements {
+            raise make_error(
+              Budget,
+              BudgetExceeded,
+              0,
+              path,
+              "ProgressiveList length exceeds budget max_list_elements",
+            )
+          }
+          let out : Array[SszValue] = []
+          for i = 0; i < items.length(); i = i + 1 {
+            out.push(
+              json_to_ssz_value_inner(
+                elem_ty,
+                items[i],
+                depth + 1,
+                budget,
+                join_path(path, "[\{i}]"),
+              ),
+            )
+          }
+          VSeq(out)
+        }
+        _ =>
+          raise make_error(
+            Input,
+            TypeMismatch,
+            0,
+            path,
+            "expected JSON array for ProgressiveList",
+          )
+      }
   }
 }
 
@@ -937,6 +1002,23 @@ fn write_value_json(val : SszValue, sb : StringBuilder) -> Unit {
       match inner_opt {
         None => sb.write_string("null")
         Some(v) => write_value_json(v, sb)
+      }
+      sb.write_char('}')
+    }
+    VStableContainer(entries) => {
+      sb.write_char('{')
+      for i = 0; i < entries.length(); i = i + 1 {
+        if i > 0 {
+          sb.write_char(',')
+        }
+        let (k, vopt) = entries[i]
+        sb.write_char('"')
+        sb.write_string(json_escape(k))
+        sb.write_string("\":")
+        match vopt {
+          None => sb.write_string("null")
+          Some(v) => write_value_json(v, sb)
+        }
       }
       sb.write_char('}')
     }

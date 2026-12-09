@@ -13,6 +13,7 @@ pub(all) enum SszValue {
   VSeq(Array[SszValue])
   VContainer(Array[(String, SszValue)])
   VUnion(Int, SszValue?)
+  VStableContainer(Array[(String, SszValue?)])
 }
 
 ///|
@@ -76,6 +77,12 @@ pub fn val_union(selector : Int, value : SszValue?) -> SszValue {
 }
 
 ///|
+/// Construct a value for an EIP-7495 `StableContainer` (each field is active `Some(v)` or inactive `None`).
+pub fn val_stable_container(fields : Array[(String, SszValue?)]) -> SszValue {
+  VStableContainer(fields)
+}
+
+///|
 /// Deep structural equality between two `SszValue` instances.
 pub fn SszValue::equal(self : SszValue, other : SszValue) -> Bool {
   match (self, other) {
@@ -131,6 +138,24 @@ pub fn SszValue::equal(self : SszValue, other : SszValue) -> Bool {
         (Some(xa), Some(xb)) => xa.equal(xb)
         _ => false
       }
+    }
+    (VStableContainer(a), VStableContainer(b)) => {
+      if a.length() != b.length() {
+        return false
+      }
+      for i = 0; i < a.length(); i = i + 1 {
+        let (na, va) = a[i]
+        let (nb, vb) = b[i]
+        if na != nb {
+          return false
+        }
+        match (va, vb) {
+          (None, None) => ()
+          (Some(xa), Some(xb)) => if !xa.equal(xb) { return false }
+          _ => return false
+        }
+      }
+      true
     }
     _ => false
   }
@@ -354,6 +379,61 @@ fn validate_value_inner(
           )
       }
     }
+    (StableContainer(name, fields, _), VStableContainer(entries)) => {
+      if entries.length() != fields.length() {
+        raise make_error(
+          Input,
+          TypeMismatch,
+          0,
+          path,
+          "StableContainer '\{name}' expected \{fields.length()} fields, got \{entries.length()}",
+        )
+      }
+      for i = 0; i < fields.length(); i = i + 1 {
+        let f = fields[i]
+        let (ename, eopt) = entries[i]
+        if ename != f.name {
+          raise make_error(
+            Input,
+            TypeMismatch,
+            0,
+            join_path(path, f.name),
+            "StableContainer '\{name}' field \{i} expected '\{f.name}', got '\{ename}'",
+          )
+        }
+        match eopt {
+          None => ()
+          Some(eval) =>
+            validate_value_inner(
+              f.field_type,
+              eval,
+              depth + 1,
+              budget,
+              join_path(path, f.name),
+            )
+        }
+      }
+    }
+    (ProgressiveList(elem_ty), VSeq(items)) => {
+      if items.length() > budget.max_list_elements {
+        raise make_error(
+          Budget,
+          BudgetExceeded,
+          0,
+          path,
+          "ProgressiveList length \{items.length()} exceeds budget max_list_elements \{budget.max_list_elements}",
+        )
+      }
+      for i = 0; i < items.length(); i = i + 1 {
+        validate_value_inner(
+          elem_ty,
+          items[i],
+          depth + 1,
+          budget,
+          join_path(path, "[\{i}]"),
+        )
+      }
+    }
     _ =>
       raise make_error(
         Input,
@@ -434,5 +514,13 @@ fn default_value_inner(ty : SszType) -> SszValue {
         None => VUnion(0, None)
         Some(vty) => VUnion(0, Some(default_value_inner(vty)))
       }
+    StableContainer(_, fields, _) => {
+      let entries : Array[(String, SszValue?)] = []
+      for f in fields {
+        entries.push((f.name, None))
+      }
+      VStableContainer(entries)
+    }
+    ProgressiveList(_) => VSeq([])
   }
 }

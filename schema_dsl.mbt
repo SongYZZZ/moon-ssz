@@ -232,6 +232,85 @@ fn schema_from_json_inner(
           }
         }
         Union(variants)
+      } else if kind_str == "stable_container" || kind_str == "stablecontainer" {
+        let name = match jobj_get(entries, "name") {
+          Some(JString(nm)) => nm
+          None => "AnonymousStable"
+          _ =>
+            raise make_error(
+              Schema,
+              InvalidSchema,
+              0,
+              path,
+              "stable_container 'name' must be a string",
+            )
+        }
+        let max_j = require_obj_field(entries, "max_fields", path)
+        let max_fields = json_to_int(
+          max_j,
+          65536,
+          join_path(path, "max_fields"),
+        )
+        let fields_j = require_obj_field(entries, "fields", path)
+        let field_items = match fields_j {
+          JArray(arr) => arr
+          _ =>
+            raise make_error(
+              Schema,
+              InvalidSchema,
+              0,
+              path,
+              "stable_container 'fields' must be a JSON array",
+            )
+        }
+        let fields : Array[SszField] = []
+        for i = 0; i < field_items.length(); i = i + 1 {
+          match field_items[i] {
+            JObject(f_entries) => {
+              let fname = match jobj_get(f_entries, "name") {
+                Some(JString(fnm)) => fnm
+                _ =>
+                  raise make_error(
+                    Schema,
+                    InvalidSchema,
+                    0,
+                    join_path(path, "fields[\{i}]"),
+                    "stable_container field requires string 'name'",
+                  )
+              }
+              let ftype_j = require_obj_field(
+                f_entries,
+                "type",
+                join_path(path, fname),
+              )
+              let fty = schema_from_json_inner(
+                ftype_j,
+                depth + 1,
+                max_depth,
+                join_path(path, fname),
+              )
+              fields.push({ name: fname, field_type: fty })
+            }
+            _ =>
+              raise make_error(
+                Schema,
+                InvalidSchema,
+                0,
+                join_path(path, "fields[\{i}]"),
+                "stable_container field must be an object",
+              )
+          }
+        }
+        StableContainer(name, fields, max_fields)
+      } else if kind_str == "progressive_list" || kind_str == "progressivelist" {
+        let elem_j = require_obj_field(entries, "element", path)
+        let elem = schema_from_json_inner(
+          elem_j,
+          depth + 1,
+          max_depth,
+          join_path(path, "element"),
+        )
+        ProgressiveList(elem)
       } else {
         raise make_error(
           Schema,

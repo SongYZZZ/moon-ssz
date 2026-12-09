@@ -111,6 +111,8 @@ pub fn SszType::chunk_count(self : SszType) -> UInt64 {
       }
     Container(_, fields) => fields.length().to_uint64()
     Union(_) => 1UL
+    StableContainer(_, _, max_fields) => max_fields.to_uint64()
+    ProgressiveList(_) => 0UL
   }
 }
 
@@ -240,6 +242,98 @@ pub fn mix_in_selector(
     )
   }
   Ok(sha256_pair_unchecked(root, u64_to_chunk(selector.to_uint64())))
+}
+
+///|
+/// Mix EIP-7495 `active_fields` bitvector root into a `StableContainer` Merkle root.
+pub fn mix_in_active_fields(
+  root : Array[Byte],
+  active_fields : Array[Bool],
+) -> Result[Array[Byte], SszError] {
+  try {
+    if root.length() != 32 {
+      raise make_error(
+        Merkle,
+        LengthOutOfBounds,
+        0,
+        "",
+        "mix_in_active_fields root must be 32 bytes, got \{root.length()}",
+      )
+    }
+    let chunk_lim = ((active_fields.length() + 255) / 256).to_uint64()
+    let active_root = merkleize_sparse_inner(
+      pack_bits(active_fields),
+      Some(chunk_lim),
+      "__active_fields__",
+    )
+    Ok(sha256_pair_unchecked(root, active_root))
+  } catch {
+    e => Err(unwrap_ssz_error(e))
+  }
+}
+
+///|
+/// EIP-7916 progressive Merkleization: subtree capacities grow as 1, 4, 16, 64, 256, ...
+/// Base case (no remaining chunks) returns `zero_bytes(32)`.
+/// Recursive step returns `sha256(merkleize(chunks[0..num_leaves], num_leaves) || merkleize_progressive(chunks[num_leaves..], num_leaves * 4))`.
+fn merkleize_progressive_inner(
+  chunks : Array[Array[Byte]],
+  start : Int,
+  num_leaves : UInt64,
+  path : String,
+) -> Array[Byte] raise {
+  if start >= chunks.length() {
+    return zero_bytes(32)
+  }
+  let rem = (chunks.length() - start).to_uint64()
+  let take_u64 = if rem < num_leaves { rem } else { num_leaves }
+  let take = take_u64.to_int()
+  let left_chunks : Array[Array[Byte]] = []
+  for i = 0; i < take; i = i + 1 {
+    left_chunks.push(chunks[start + i])
+  }
+  let left_root = merkleize_sparse_inner(left_chunks, Some(num_leaves), path)
+  let next_leaves = if num_leaves > 1UL << 60 {
+    raise make_error(
+      Merkle,
+      LengthOutOfBounds,
+      0,
+      path,
+      "progressive subtree capacity overflow",
+    )
+  } else {
+    num_leaves << 2
+  }
+  let right_root = merkleize_progressive_inner(
+    chunks,
+    start + take,
+    next_leaves,
+    path,
+  )
+  sha256_pair_unchecked(left_root, right_root)
+}
+
+///|
+/// Public EIP-7916 progressive Merkleization over 32-byte chunks.
+pub fn merkleize_progressive(
+  chunks : Array[Array[Byte]],
+) -> Result[Array[Byte], SszError] {
+  try {
+    for i = 0; i < chunks.length(); i = i + 1 {
+      if chunks[i].length() != 32 {
+        raise make_error(
+          Merkle,
+          LengthOutOfBounds,
+          0,
+          "",
+          "chunk \{i} must be 32 bytes, got \{chunks[i].length()}",
+        )
+      }
+    }
+    Ok(merkleize_progressive_inner(chunks, 0, 1UL, ""))
+  } catch {
+    e => Err(unwrap_ssz_error(e))
+  }
 }
 
 ///|
@@ -531,6 +625,96 @@ fn hash_tree_root_inner(
           )
       }
       sha256_pair_unchecked(val_root, u64_to_chunk(sel.to_uint64()))
+    }
+    (StableContainer(name, fields, max_fields), VStableContainer(entries)) => {
+      if entries.length() != fields.length() {
+        raise make_error(
+          Merkle,
+          TypeMismatch,
+          0,
+          path,
+          "StableContainer '\{name}' field count mismatch",
+        )
+      }
+      let roots : Array[Array[Byte]] = []
+      let active_bits : Array[Bool] = []
+      for i = 0; i < fields.length(); i = i + 1 {
+        let f = fields[i]
+        let (ename, eopt) = entries[i]
+        if ename != f.name {
+          raise make_error(
+            Merkle,
+            TypeMismatch,
+            0,
+            join_path(path, f.name),
+            "StableContainer '\{name}' expected field '\{f.name}', got '\{ename}'",
+          )
+        }
+        match eopt {
+          None => {
+            roots.push(zero_bytes(32))
+            active_bits.push(false)
+          }
+          Some(eval) => {
+            roots.push(
+              hash_tree_root_inner(
+                f.field_type,
+                eval,
+                depth + 1,
+                budget,
+                join_path(path, f.name),
+              ),
+            )
+            active_bits.push(true)
+          }
+        }
+      }
+      while active_bits.length() < max_fields {
+        active_bits.push(false)
+      }
+      let data_root = merkleize_sparse_inner(
+        roots,
+        Some(max_fields.to_uint64()),
+        path,
+      )
+      let active_chunk_lim = ((max_fields + 255) / 256).to_uint64()
+      let active_root = merkleize_sparse_inner(
+        pack_bits(active_bits),
+        Some(active_chunk_lim),
+        join_path(path, "__active_fields__"),
+      )
+      sha256_pair_unchecked(data_root, active_root)
+    }
+    (ProgressiveList(elem_ty), VSeq(items)) => {
+      if items.length() > budget.max_list_elements {
+        raise make_error(
+          Budget,
+          BudgetExceeded,
+          0,
+          path,
+          "ProgressiveList length exceeds budget max_list_elements",
+        )
+      }
+      let chunks = if elem_ty.is_basic() {
+        let raw = encode_sequence(elem_ty, items, depth, budget, path)
+        pack_bytes(raw)
+      } else {
+        let roots : Array[Array[Byte]] = []
+        for i = 0; i < items.length(); i = i + 1 {
+          roots.push(
+            hash_tree_root_inner(
+              elem_ty,
+              items[i],
+              depth + 1,
+              budget,
+              join_path(path, "[\{i}]"),
+            ),
+          )
+        }
+        roots
+      }
+      let data_root = merkleize_progressive_inner(chunks, 0, 1UL, path)
+      sha256_pair_unchecked(data_root, u64_to_chunk(items.length().to_uint64()))
     }
     _ =>
       raise make_error(
@@ -987,6 +1171,124 @@ fn resolve_node_by_bits(
         }
       }
     }
+    (StableContainer(name, fields, max_fields), VStableContainer(entries)) => {
+      let dir = bits[bit_pos]
+      if dir {
+        let active_bits : Array[Bool] = []
+        for i = 0; i < fields.length(); i = i + 1 {
+          let (_, eopt) = entries[i]
+          match eopt {
+            None => active_bits.push(false)
+            Some(_) => active_bits.push(true)
+          }
+        }
+        while active_bits.length() < max_fields {
+          active_bits.push(false)
+        }
+        resolve_node_by_bits(
+          Bitvector(max_fields),
+          VBits(active_bits),
+          bits,
+          bit_pos + 1,
+          depth + 1,
+          budget,
+          join_path(path, "__active_fields__"),
+        )
+      } else {
+        let sub_pos = bit_pos + 1
+        let sub_rem = rem - 1
+        let tree_d = merkle_tree_depth(max_fields.to_uint64())
+        if sub_rem < tree_d {
+          let roots : Array[Array[Byte]] = []
+          for i = 0; i < fields.length(); i = i + 1 {
+            let (_, eopt) = entries[i]
+            match eopt {
+              None => roots.push(zero_bytes(32))
+              Some(fv) =>
+                roots.push(
+                  hash_tree_root_inner(
+                    fields[i].field_type,
+                    fv,
+                    depth + 1,
+                    budget,
+                    join_path(path, fields[i].name),
+                  ),
+                )
+            }
+          }
+          let prefix = bits_to_u64(bits, sub_pos, sub_rem)
+          sparse_chunk_node(roots, tree_d, prefix, tree_d - sub_rem, path)
+        } else {
+          let idx = bits_to_u64(bits, sub_pos, tree_d)
+          if idx >= fields.length().to_uint64() {
+            if sub_rem > tree_d {
+              raise make_error(
+                Proof,
+                InvalidGindex,
+                0,
+                path,
+                "cannot descend into padding slot of StableContainer '\{name}'",
+              )
+            }
+            zero_bytes(32)
+          } else {
+            let idx_i = idx.to_int()
+            let (_, eopt) = entries[idx_i]
+            match eopt {
+              None => {
+                if sub_rem > tree_d {
+                  raise make_error(
+                    Proof,
+                    InvalidGindex,
+                    0,
+                    join_path(path, fields[idx_i].name),
+                    "cannot descend into inactive field of StableContainer",
+                  )
+                }
+                zero_bytes(32)
+              }
+              Some(fv) =>
+                resolve_node_by_bits(
+                  fields[idx_i].field_type,
+                  fv,
+                  bits,
+                  sub_pos + tree_d,
+                  depth + 1,
+                  budget,
+                  join_path(path, fields[idx_i].name),
+                )
+            }
+          }
+        }
+      }
+    }
+    (ProgressiveList(elem_ty), VSeq(items)) => {
+      let dir = bits[bit_pos]
+      if dir {
+        if rem > 1 {
+          raise make_error(
+            Proof,
+            InvalidGindex,
+            0,
+            path,
+            "cannot descend below ProgressiveList length leaf",
+          )
+        }
+        u64_to_chunk(items.length().to_uint64())
+      } else {
+        resolve_progressive_bits(
+          elem_ty,
+          items,
+          bits,
+          bit_pos + 1,
+          0,
+          1UL,
+          depth + 1,
+          budget,
+          path,
+        )
+      }
+    }
     _ =>
       raise make_error(
         Proof,
@@ -1064,5 +1366,125 @@ pub fn get_merkle_node_with_budget(
     Ok(resolve_node_by_bits(ty, val, bits, 0, 0, budget, ""))
   } catch {
     e => Err(unwrap_ssz_error(e))
+  }
+}
+
+///|
+/// Resolve a bit-path inside an EIP-7916 `ProgressiveList` data subtree starting at
+/// chunk offset `start_chunk` with current progressive capacity `num_leaves` (1, 4, 16, ...).
+fn resolve_progressive_bits(
+  elem_ty : SszType,
+  items : Array[SszValue],
+  bits : Array[Bool],
+  bit_pos : Int,
+  start_chunk : Int,
+  num_leaves : UInt64,
+  depth : Int,
+  budget : SszBudget,
+  path : String,
+) -> Array[Byte] raise {
+  let rem = bits.length() - bit_pos
+  let all_chunks = if elem_ty.is_basic() {
+    let raw = encode_sequence(elem_ty, items, depth, budget, path)
+    pack_bytes(raw)
+  } else {
+    let roots : Array[Array[Byte]] = []
+    for i = 0; i < items.length(); i = i + 1 {
+      roots.push(
+        hash_tree_root_inner(
+          elem_ty,
+          items[i],
+          depth + 1,
+          budget,
+          join_path(path, "[\{i}]"),
+        ),
+      )
+    }
+    roots
+  }
+  if rem == 0 {
+    return merkleize_progressive_inner(
+      all_chunks, start_chunk, num_leaves, path,
+    )
+  }
+  if start_chunk >= all_chunks.length() {
+    raise make_error(
+      Proof,
+      InvalidGindex,
+      0,
+      path,
+      "cannot descend into empty progressive subtree tail",
+    )
+  }
+  let dir = bits[bit_pos]
+  if !dir {
+    // Left branch: balanced binary tree of `num_leaves` chunks covering [start_chunk, start_chunk + num_leaves)
+    let tree_d = merkle_tree_depth(num_leaves)
+    let sub_pos = bit_pos + 1
+    let sub_rem = rem - 1
+    let available = all_chunks.length() - start_chunk
+    let take_u64 = if available.to_uint64() < num_leaves {
+      available.to_uint64()
+    } else {
+      num_leaves
+    }
+    let take = take_u64.to_int()
+    if sub_rem < tree_d || elem_ty.is_basic() {
+      if sub_rem > tree_d {
+        raise make_error(
+          Proof,
+          InvalidGindex,
+          0,
+          path,
+          "gindex descends beyond progressive chunk subtree depth \{tree_d}",
+        )
+      }
+      let slice_chunks : Array[Array[Byte]] = []
+      for i = 0; i < take; i = i + 1 {
+        slice_chunks.push(all_chunks[start_chunk + i])
+      }
+      let prefix = bits_to_u64(bits, sub_pos, sub_rem)
+      sparse_chunk_node(slice_chunks, tree_d, prefix, tree_d - sub_rem, path)
+    } else {
+      let local_idx = bits_to_u64(bits, sub_pos, tree_d)
+      let global_idx = start_chunk.to_uint64() + local_idx
+      if global_idx >= items.length().to_uint64() {
+        if sub_rem > tree_d {
+          raise make_error(
+            Proof,
+            InvalidGindex,
+            0,
+            path,
+            "cannot descend into padding leaf of ProgressiveList",
+          )
+        }
+        zero_bytes(32)
+      } else {
+        let gi = global_idx.to_int()
+        resolve_node_by_bits(
+          elem_ty,
+          items[gi],
+          bits,
+          sub_pos + tree_d,
+          depth + 1,
+          budget,
+          join_path(path, "[\{gi}]"),
+        )
+      }
+    }
+  } else {
+    // Right branch: next progressive tier with capacity `num_leaves * 4`
+    let next_start = start_chunk + num_leaves.to_int()
+    resolve_progressive_bits(
+      elem_ty,
+      items,
+      bits,
+      bit_pos + 1,
+      next_start,
+      num_leaves << 2,
+      depth + 1,
+      budget,
+      path,
+    )
   }
 }
