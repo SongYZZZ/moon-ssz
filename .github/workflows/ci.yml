@@ -82,3 +82,47 @@ jobs:
 
       - name: Run 84-case remerkleable differential suite
         run: python3 scripts/diff_remerkleable.py
+
+  registry-install:
+    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.2.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: hustcer/setup-moonbit@v1.22
+
+      - name: Install from mooncakes.io and run public API on native, js, and wasm-gc
+        run: |
+          mkdir -p /tmp/ssz-consumer && cd /tmp/ssz-consumer
+          moon update
+          moon new consumer
+          cd consumer
+          moon add SongYZZZ/moon-ssz@0.2.0
+          cat > cmd/main/moon.pkg <<'EOF'
+          import {
+            "SongYZZZ/moon-ssz" @ssz,
+          }
+          pkgtype(kind: "executable")
+          EOF
+          cat > cmd/main/main.mbt <<'EOF'
+          fn main {
+            let t = @ssz.ssz_container("Header", [
+              @ssz.ssz_field("slot", @ssz.ssz_uint64()),
+              @ssz.ssz_field("ok", @ssz.ssz_bool()),
+            ])
+            let v = @ssz.val_container([
+              ("slot", @ssz.val_uint64(42UL)),
+              ("ok", @ssz.val_bool(true)),
+            ])
+            let root = match @ssz.hash_tree_root(t, v) {
+              Ok(r) => r
+              Err(e) => abort(e.to_display())
+            }
+            println("moon-ssz@" + @ssz.library_version() + " root=" + @ssz.bytes_to_hex(root))
+          }
+          EOF
+          moon run --target native cmd/main
+          moon run --target js cmd/main
+          moon run --target wasm-gc cmd/main
