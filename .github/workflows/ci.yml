@@ -24,9 +24,6 @@ jobs:
 
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1.22
-        with:
-          version: '0.10.9+6e6c44045'
-          core-version: '0.10.9+6e6c44045'
 
       - name: Check formatting
         run: moon fmt --check
@@ -82,9 +79,6 @@ jobs:
 
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1.22
-        with:
-          version: '0.10.9+6e6c44045'
-          core-version: '0.10.9+6e6c44045'
 
       - name: Run 84-case remerkleable differential suite
         run: python3 scripts/diff_remerkleable.py
