@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  moonbit:
+    name: MoonBit Format, Check, Test (native/js/wasm-gc), Examples & CLI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js (for JS backend tests)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup MoonBit
+        uses: hustcer/setup-moonbit@v1.22
+        with:
+          version: '0.10.9+6e6c44045'
+          core-version: '0.10.9+6e6c44045'
+
+      - name: Check formatting
+        run: moon fmt --check
+
+      - name: Type-check across all three backends (deny warnings)
+        run: |
+          moon check --target native --deny-warn
+          moon check --target js --deny-warn
+          moon check --target wasm-gc --deny-warn
+
+      - name: Run full test suite across all three backends
+        run: |
+          moon test --target native --deny-warn
+          moon test --target js --deny-warn
+          moon test --target wasm-gc --deny-warn
+
+      - name: Build and check generated interface
+        run: |
+          moon build
+          moon info
+
+      - name: Smoke-test CLI across all three backends
+        run: |
+          moon run cmd/main --target native -- version
+          moon run cmd/main --target js -- version
+          moon run cmd/main --target wasm-gc -- version
+          moon run cmd/main --target native -- help
+          moon run cmd/main --target native -- bench 50
+
+      - name: Run all 10 examples
+        run: |
+          for ex in basic_codec bitlist_bitvector beacon_header_root sparse_large_list single_merkle_proof multi_merkle_proof path_to_gindex union_and_nested stable_and_progressive adversarial_malformed; do
+            echo "=== Running examples/$ex ==="
+            moon run "examples/$ex"
+          done
+
+      - name: Check package manifest cleanliness
+        run: moon package --list
+
+  interop-remerkleable:
+    name: External Differential Oracle (ethereum/remerkleable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install remerkleable
+        run: pip install remerkleable
+
+      - name: Setup MoonBit
+        uses: hustcer/setup-moonbit@v1.22
+        with:
+          version: '0.10.9+6e6c44045'
+          core-version: '0.10.9+6e6c44045'
+
+      - name: Run 84-case remerkleable differential suite
+        run: python3 scripts/diff_remerkleable.py

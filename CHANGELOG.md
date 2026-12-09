@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to `SongYZZZ/moon-ssz` are documented in this file.
+
+## [0.2.0] - 2026-12-09
+
+### Added
+- **Multi-Proof engine** (`gindex.mbt`, `proof.mbt`): `get_helper_indices`, `MultiProof`, `calculate_multi_merkle_root`, `create_multi_proof`, `verify_multi_proof` with ancestor/descendant consistency verification.
+- **Path-to-Gindex compiler** (`path.mbt`): `parse_ssz_path`, `compile_path`, `compile_paths`, `prove_by_path`, `prove_paths` supporting nested container fields, `[index]` addressing, `.__length__`, `.__selector__`, and `.__active_fields__`.
+- **Incremental `MerkleCache`** (`cache.mbt`): $O(\log N)$ top-level container field updates and direct cached `SingleProof` extraction.
+- **EIP-7495 `StableContainer`** and **EIP-7916 `ProgressiveList`** across schema, value, JSON/DSL, strict codec, sparse/progressive Merkleization (`merkleize_progressive`, `mix_in_active_fields`), and path proofs.
+- **Full 12-command CLI** (`cli.mbt`, `cmd/main/`) adding `gindex`, `multiproof`, `verify-multiproof`, `inspect`, and `bench`.
+- **Examples 6–10**: `multi_merkle_proof`, `path_to_gindex`, `union_and_nested`, `stable_and_progressive`, `adversarial_malformed`.
+- **External `remerkleable` differential oracle** (`scripts/diff_remerkleable.py`): 84/84 passing cases recorded in `docs/interop-results.json`.
+- Full documentation suite (`docs/`) and 3-backend GitHub Actions CI workflow (`.github/workflows/ci.yml`).
+
+## [0.1.0] - 2026-12-09
+
+### Added
+- Foundation contracts (`error.mbt`, `budget.mbt`, `hex.mbt`, `version.mbt`).
+- Pure MoonBit FIPS 180-4 SHA-256, `sha256_pair`, 65-level `ZERO_HASHES[0..64]` table, and `UInt128` / `UInt256` (`sha256.mbt`, `uint256.mbt`).
+- SSZ type system, runtime values, JSON codec, and Schema DSL (`schema.mbt`, `value.mbt`, `json_codec.mbt`, `schema_dsl.mbt`).
+- Strict canonical SSZ binary encoder and decoder (`codec.mbt`).
+- Zero-hash sparse `HashTreeRoot` Merkleization engine and node inspector (`merkle.mbt`).
+- Checked `UInt64` Generalized-Index algebra and Single-Proof generator/verifier (`gindex.mbt`, `proof.mbt`).
+- Initial cross-backend CLI (`cmd/main/`), first 5 runnable examples, deterministic Park-Miller PRNG property tests, and adversarial malformed input harness.
