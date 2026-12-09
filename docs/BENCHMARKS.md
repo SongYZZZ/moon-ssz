@@ -30,12 +30,12 @@ Note that every iteration includes a `List[uint64, 2^40]` Merkleization; thanks 
 
 ## Reproducing Locally
 
-```powershell
-$env:MOON_HOME = "D:\Moonbit"
-& D:\Moonbit\bin\moon.exe build --target native --release
-& D:\Moonbit\bin\moon.exe build --target js --release
-& D:\Moonbit\bin\moon.exe build --target wasm-gc --release
-Measure-Command { & _build\native\release\build\cmd\main\main.exe bench 5000 }
-Measure-Command { node _build\js\release\build\cmd\main\main.js bench 5000 }
-Measure-Command { & D:\Moonbit\bin\moonrun.exe _build\wasm-gc\release\build\cmd\main\main.wasm bench 5000 }
+```bash
+moon build --target native --release
+moon build --target js --release
+moon build --target wasm-gc --release
+
+_build/native/release/build/cmd/main/main bench 5000
+node _build/js/release/build/cmd/main/main.js bench 5000
+moonrun _build/wasm-gc/release/build/cmd/main/main.wasm bench 5000
 ```
