@@ -221,3 +221,73 @@ pub fn get_path_indices(tree_index : UInt64) -> Result[Array[UInt64], SszError] 
     e => Err(unwrap_ssz_error(e))
   }
 }
+
+///|
+/// Sort an array of `UInt64` in strictly descending order in place.
+fn sort_u64_desc(arr : Array[UInt64]) -> Unit {
+  for i = 1; i < arr.length(); i = i + 1 {
+    let key = arr[i]
+    let mut j = i - 1
+    while j >= 0 && arr[j] < key {
+      arr[j + 1] = arr[j]
+      j = j - 1
+    }
+    arr[j + 1] = key
+  }
+}
+
+///|
+/// Compute the minimal deduplicated set of helper generalized indices required to
+/// prove all `indices` simultaneously, sorted in descending order per Ethereum SSZ
+/// Merkle Multi-Proof specification (`get_helper_indices`).
+pub fn get_helper_indices(
+  indices : Array[UInt64],
+) -> Result[Array[UInt64], SszError] {
+  get_helper_indices_with_budget(indices, SszBudget::default())
+}
+
+///|
+/// Compute minimal helper generalized indices under an explicit `SszBudget`.
+pub fn get_helper_indices_with_budget(
+  indices : Array[UInt64],
+  budget : SszBudget,
+) -> Result[Array[UInt64], SszError] {
+  try {
+    validate_budget_inner(budget)
+    if indices.length() == 0 {
+      raise make_error(
+        Gindex,
+        InvalidGindex,
+        0,
+        "",
+        "get_helper_indices requires at least one generalized index",
+      )
+    }
+    let path_set : Map[UInt64, Bool] = Map([])
+    let helper_set : Map[UInt64, Bool] = Map([])
+    for idx in indices {
+      let _ = check_gindex(idx, budget.max_gindex_depth)
+      let mut cur = idx
+      while cur > 1UL {
+        path_set.set(cur, true)
+        helper_set.set(cur ^ 1UL, true)
+        cur = cur >> 1
+      }
+    }
+    let helpers : Array[UInt64] = []
+    helper_set.each(fn(k, _v) { if !path_set.contains(k) { helpers.push(k) } })
+    if helpers.length() > budget.max_proof_nodes {
+      raise make_error(
+        Budget,
+        BudgetExceeded,
+        0,
+        "",
+        "helper index count \{helpers.length()} exceeds budget max_proof_nodes \{budget.max_proof_nodes}",
+      )
+    }
+    sort_u64_desc(helpers)
+    Ok(helpers)
+  } catch {
+    e => Err(unwrap_ssz_error(e))
+  }
+}
