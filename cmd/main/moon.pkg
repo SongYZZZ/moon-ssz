@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/env",
+  "SongYZZZ/moon-ssz" @ssz,
+}
+
+pkgtype(kind: "executable")
