@@ -1,6 +1,6 @@
-# Specification Coverage Matrix
+# Specification Coverage Summary
 
-This document maps `SongYZZZ/moon-ssz` (`v0.2.1`) against the Ethereum Consensus SSZ specification, SSZ Merkle Proofs specification, EIP-7495, EIP-7916, and NIST FIPS 180-4. `SongYZZZ/moon-ssz` targets complete conformance with all data types, encoding rules, and proof primitives of the official Ethereum SSZ and Merkle Proofs specifications; any specification discrepancy is treated as a bug to fix rather than an excluded standard feature.
+This document summarizes `SongYZZZ/moon-ssz` (`v0.2.2`) against the Ethereum Consensus SSZ specification, SSZ Merkle Proofs specification, EIP-7495, EIP-7916, and NIST FIPS 180-4. For the full clause-by-clause conformance table with normative status, code locations, test mappings, and draft notes, see [CONFORMANCE.md](CONFORMANCE.md).
 
 ## 1. Ethereum Consensus Specs — Simple Serialize (SSZ)
 

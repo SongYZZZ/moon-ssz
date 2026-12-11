@@ -11,7 +11,7 @@
 | 开源协议 | `Apache-2.0`（根目录 `LICENSE` 完整无删减采用官方标准文本，附 `NOTICE`） |
 | 开发语言 | 纯 MoonBit（仅依赖 `moonbitlang/core`，零外部第三方依赖、零 C FFI） |
 | 工具链版本 | `moonc v1.0.0-rc2+ca74ebe6d`（支持 `native`、`js`、`wasm-gc` 三后端） |
-| 初验版本 / 终验版本 | `0.1.0`（核心编解码、稀疏 Merkleization 与单字段证明）/ `0.2.x`（`0.2.1`：多字段证明、路径编译、增量缓存、EIP-7495 / EIP-7916 扩展及标准 Apache-2.0 全文核验） |
+| 初验版本 / 终验版本 | `0.1.0`（核心编解码、稀疏 Merkleization 与单字段证明）/ `0.2.2`（多字段证明、路径编译、增量缓存、EIP-7495 / EIP-7916 扩展、标准 Apache-2.0 全文核验与红队算术边界加固） |
 | 规范依据 | Ethereum Consensus Specs SSZ（Simple Serialize）、Merkle Proofs（Generalized Index）、EIP-7495 `StableContainer`、EIP-7916 `ProgressiveList`、NIST FIPS 180-4 SHA-256 |
 
 ## 2. 项目最终定位与完整数据流
@@ -86,9 +86,9 @@ SSZ 不仅是序列化格式，也是 Ethereum 共识层把复杂嵌套状态映
 
 ## 5. 项目设计原则与架构方案取舍
 
-- **零外部依赖、三后端一致**：所有 SHA-256、128/256 位无符号整数、SSZ 编解码、稀疏 Merkle 树与 CLI 退出适配全部使用纯 MoonBit 与 `moonbitlang/core` 实现，确保 `native`、`js`、`wasm-gc` 三后端输出完全一致。
+- **零外部依赖、三后端一致**：所有 SHA-256、128/256 位无符号整数、SSZ 编解码、稀疏 Merkle 树与 CLI 退出适配全部使用纯 MoonBit 与 `moonbitlang/core` 实现，确保 `native`、`js`、`wasm-gc` 三后端输出一致。
 - **内部 `raise`，边界转 `Result`**：库内部使用结构化 `suberror SszError` 快速短路错误；全部公开 API 返回 `Result[T, SszError]`，不向调用方泄漏未捕获异常或 `unwrap` 崩溃。
-- **消费者只读枚举适配**：针对 `moonc v0.10.9` 跨包枚举只读特性，为所有公开类型、错误阶段、错误类别提供工厂构造函数和 `.to_string()` 比较接口，避免消费者包无法构造枚举变体。
+- **消费者只读枚举适配**：针对跨包枚举只读特性，为所有公开类型、错误阶段、错误类别提供工厂构造函数和 `.to_string()` 比较接口，避免消费者包无法构造枚举变体。
 - **动态 Schema 驱动而非宏代码生成**：当前 MoonBit 宏/派生生态尚不适合复杂 SSZ 编译期展开；采用运行时显式 `SszType` + JSON/DSL 解析器，既能在库内静态组合类型，又支持 CLI 与外部差分脚本动态传入任意 Schema。
 - **零哈希稀疏跳过而非全量建树**：对上限高达 `2^40` 的 `List` 只在有效数据范围与 log 深度内计算，缺失子树直接查表 `ZERO_HASHES[depth]`，避免 O(limit) 内存爆炸。
 
@@ -178,16 +178,17 @@ SSZ 不仅是序列化格式，也是 Ethereum 共识层把复杂嵌套状态映
 
 ## 13. CI 设计
 
-GitHub Actions（`.github/workflows/ci.yml`）锁定 `hustcer/setup-moonbit@v1.22`，固定 `version: '0.10.9+6e6c44045'` 与 `core-version: '0.10.9+6e6c44045'`，包含：
+GitHub Actions（`.github/workflows/ci.yml`）使用 `hustcer/setup-moonbit@v1.22` 安装官方当前发布工具链（`moonc v1.0.0-rc2+ca74ebe6d`），包含：
 
+- 许可证完整性门禁：`sha256sum` 强校验根目录及线上发布包 `LICENSE` 与官方 Apache-2.0 原文一致。
 - 格式与静态检查：`moon fmt --check`、`moon check --target native/js/wasm-gc --deny-warn`。
 - 三后端测试：`moon test --target native/js/wasm-gc --deny-warn`。
-- 构建、接口与示例：`moon build`、`moon info`、全部 10 个示例运行、CLI 冒烟。
-- 外部互操作作业：安装 `remerkleable` 并执行 `python3 scripts/diff_remerkleable.py`，要求 0 不一致。
+- Debug 与 Release 构建、接口与示例：三后端 `moon build` 与 `moon build --release`、`moon info`、全部 10 个示例运行、native Release CLI 子命令与错误退出码实测。
+- 外部互操作与在线安装作业：安装 `remerkleable` 执行 90 组差分测试，并在干净环境执行 `moon add SongYZZZ/moon-ssz@0.2.2` 三后端消费者验证。
 
 ## 14. 文档目标
 
-交付完整工程文档集：`README.md`、`docs/DESIGN.md`、`docs/SPEC_COVERAGE.md`、`docs/TESTING.md`、`docs/BENCHMARKS.md`、`docs/ECOSYSTEM_REVIEW.md`、`docs/REFERENCES.md`、`docs/SUBMISSION_NOTES.md`，以及仓库治理文档 `SECURITY.md`、`AI_USAGE.md`、`THIRD_PARTY_NOTICES.md`、`CHANGELOG.md`、`LICENSE`。所有文档中的代码行数、测试数、差分结果与基准数据均来自实测，杜绝虚构或过时数字。
+交付完整工程文档集：`README.md`、`docs/CONFORMANCE.md`、`docs/REQUIREMENTS_TRACEABILITY.md`、`docs/ACCEPTANCE_REPORT.md`、`docs/DESIGN.md`、`docs/SPEC_COVERAGE.md`、`docs/TESTING.md`、`docs/BENCHMARKS.md`、`docs/ECOSYSTEM_REVIEW.md`、`docs/REFERENCES.md`、`docs/SUBMISSION_NOTES.md`，以及仓库治理文档 `SECURITY.md`、`AI_USAGE.md`、`THIRD_PARTY_NOTICES.md`、`CHANGELOG.md`、`LICENSE`、`NOTICE`。所有文档中的代码行数、测试数、差分结果与基准数据均来自实测，杜绝虚构或过时数字。
 
 ## 15. 安全与资源目标
 
@@ -205,7 +206,7 @@ GitHub Actions（`.github/workflows/ci.yml`）锁定 `hustcer/setup-moonbit@v1.2
 
 | 风险 | 影响 | 应对策略 |
 | --- | --- | --- |
-| `moonc v0.10.9` 跨包枚举只读限制 | 消费者测试或用户无法直接构造 `SszType` / `SszValue` 枚举 | 提供全套 `pub fn` 构造器与 `.to_string()` 查询接口 |
+| 跨包枚举只读限制 | 消费者测试或用户无法直接构造 `SszType` / `SszValue` 枚举 | 提供全套 `pub fn` 构造器与 `.to_string()` 查询接口 |
 | 多字段 Multi-Proof 存在祖先/后代重叠或跨层深度 | 辅助节点索引重复、缺漏或顺序错乱导致根计算失败 | 实现标准自顶向下/自底向上排序去重 `get_helper_indices` 并用 `remerkleable` 差分对拍 |
 | `List[T, 2^40]` 超大上限 Merkleization 内存溢出 | 朴素补零导致 OOM 或超时 | 采用预计算 `ZERO_HASHES[0..64]` 稀疏折叠，只处理非空前缀 |
 | `js` / `wasm-gc` / `native` 后端 `argv` 与退出码差异 | CLI 跨后端行为不一致 | 复用 `strip_program_name` 与 `#cfg(target=...)` 分后端退出封装 |
@@ -227,4 +228,4 @@ GitHub Actions（`.github/workflows/ci.yml`）锁定 `hustcer/setup-moonbit@v1.2
 | 具名测试 / 属性测试 | ≥ 90 个 / ≥ 500 轮 | ≥ 160 个 / ≥ 1,000 轮 |
 | 外部差分验证 | 内部向量 + 对抗测试 | `remerkleable` ≥ 60 组用例 0 不一致 |
 | 可运行示例 / CLI 命令 | 5 个示例 / 基础命令 | 10 个示例 / 12 个命令 |
-| 目标后端 | `native` / `js` / `wasm-gc` | `native` / `js` / `wasm-gc` 全绿 + CI 锁定 `0.10.9+6e6c44045` |
+| 目标后端 | `native` / `js` / `wasm-gc` | `native` / `js` / `wasm-gc` 全绿 + CI 验证 `moonc v1.0.0-rc2+ca74ebe6d` |

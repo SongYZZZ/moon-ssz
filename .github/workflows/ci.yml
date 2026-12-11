@@ -45,18 +45,36 @@ jobs:
           moon test --target js --deny-warn
           moon test --target wasm-gc --deny-warn
 
-      - name: Build and check generated interface
+      - name: Build Debug & Release across all three backends and check generated interface
         run: |
-          moon build
+          moon build --target native
+          moon build --target js
+          moon build --target wasm-gc
+          moon build --target native --release
+          moon build --target js --release
+          moon build --target wasm-gc --release
           moon info
+          git diff --exit-code -- '*.mbti'
 
-      - name: Smoke-test CLI across all three backends
+      - name: End-to-end CLI verification across all three backends and native Release binary
         run: |
           moon run cmd/main --target native -- version
           moon run cmd/main --target js -- version
           moon run cmd/main --target wasm-gc -- version
-          moon run cmd/main --target native -- help
-          moon run cmd/main --target native -- bench 50
+          BIN="_build/native/release/build/cmd/main/main.exe"
+          if [ ! -f "$BIN" ]; then BIN="_build/native/release/build/cmd/main/main"; fi
+          "$BIN" version | grep -q '"version":"0.2.2"'
+          "$BIN" help | grep -q '"multiproof"'
+          "$BIN" encode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '{"a":"42","b":true}' | grep -q '0x2a0000000000000001'
+          "$BIN" decode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' | grep -q '"a":"42"'
+          "$BIN" hash-tree-root '{"kind":"list","element":"uint64","limit":"1099511627776"}' '["100","200","300","400"]' | grep -q '"ok":true'
+          "$BIN" gindex '{"kind":"container","name":"BeaconBlockHeader","fields":[{"name":"slot","type":"uint64"},{"name":"proposer_index","type":"uint64"},{"name":"parent_root","type":"bytes32"},{"name":"state_root","type":"bytes32"},{"name":"body_root","type":"bytes32"}]}' state_root | grep -q '"gindex":"11"'
+          "$BIN" inspect '"uint64"' '0x2a00000000000000' | grep -q '"bytes":8'
+          "$BIN" bench 50 | grep -q '"verified_multiproofs":50'
+          if "$BIN" decode '"bool"' '0x02'; then
+            echo "Expected non-zero exit code on invalid SSZ bool"
+            exit 1
+          fi
 
       - name: Run all 10 examples
         run: |
@@ -90,11 +108,11 @@ jobs:
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1.22
 
-      - name: Run 84-case remerkleable differential suite
+      - name: Run 90-case remerkleable differential suite
         run: python3 scripts/diff_remerkleable.py
 
   registry-install:
-    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.2.1)
+    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.2.2)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
@@ -109,7 +127,7 @@ jobs:
           moon update
           moon new consumer
           cd consumer
-          moon add SongYZZZ/moon-ssz@0.2.1
+          moon add SongYZZZ/moon-ssz@0.2.2
           echo "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  .mooncakes/SongYZZZ/moon-ssz/LICENSE" | sha256sum -c -
           cat > cmd/main/moon.pkg <<'EOF'
           import {

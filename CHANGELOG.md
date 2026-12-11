@@ -2,6 +2,16 @@
 
 All notable changes to `SongYZZZ/moon-ssz` are documented in this file.
 
+## [0.2.2] - 2026-12-11
+
+### Fixed
+- **Overflow-free chunk & fixed-size schema bounds**: replaced `(limit * elem_size + 31) / 32` and `(limit + 31) / 32` with multiplication-free `ceil_div_u64` / `basic_seq_chunk_count` across `merkle.mbt` and `path.mbt` (preventing `UInt64` overflow on huge list limits `2^60..2^64-1`), added 64-bit checked fixed byte-size validation in `schema.mbt` (preventing `Int32` overflow on oversized nested fixed vectors/containers), and bounded `MerkleCache` leaf-slot materialization under `SszBudget`.
+- **Portable clean-environment scripts**: removed developer-machine fallback paths from `scripts/diff_remerkleable.py` and `scripts/verify_all.ps1` so tool discovery uses `MOON_BIN`, `MOON_HOME`, `~/.moon`, and `PATH`.
+
+### Added
+- **Red-team boundary suite** (`redteam_boundary_test.mbt`, bringing named tests to **170/170** across `native`, `js`, and `wasm-gc`) and 6 additional `ethereum/remerkleable` differential vectors (**90/90** passed: `limit=0` lists, 31/33-byte chunk neighbors, 128-variant `Union` upper endpoint).
+- **Full-lifecycle conformance & acceptance audit documentation**: added `docs/CONFORMANCE.md`, `docs/REQUIREMENTS_TRACEABILITY.md`, and `docs/ACCEPTANCE_REPORT.md`, plus Release builds and native CLI subcommand/exit-code checks in `.github/workflows/ci.yml`.
+
 ## [0.2.1] - 2026-12-11
 
 ### Fixed
