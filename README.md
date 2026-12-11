@@ -3,7 +3,7 @@
 Pure MoonBit implementation of the Ethereum Consensus Specification **SSZ (Simple Serialize)** binary codec, zero-hash sparse **HashTreeRoot** Merkleization engine, **Generalized-Index (`Gindex`)** single & multi-proof generator/verifier, path-to-Gindex compiler, incremental `MerkleCache`, and **EIP-7495 `StableContainer` / EIP-7916 `ProgressiveList`** extensions.
 
 - **Zero external dependencies**: uses only `moonbitlang/core` (pure MoonBit FIPS 180-4 SHA-256, `UInt128`, `UInt256`, JSON/DSL parser, zero C FFI).
-- **Cross-target parity**: compiles and passes all 165 tests identically on `native`, `js`, and `wasm-gc` (`moonc v0.10.9+6e6c44045`).
+- **Cross-target parity**: compiles and passes all 165 tests identically on `native`, `js`, and `wasm-gc` (`moonc v1.0.0-rc2+ca74ebe6d`).
 - **Officially differential-tested**: 84/84 cases (66 valid codec + `HashTreeRoot` types including sparse `List[uint64, 2^40]`, 6 single/multi-proofs, and 12 malformed rejection vectors) verified against Ethereum's official Python `remerkleable` library with 0 mismatches.
 
 ## Installation
@@ -101,10 +101,12 @@ All 10 examples can be executed directly via `moon run examples/<name>`:
 - [Security Policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
 
-## Known Scope Limits
+## Standard Target & Scope Boundaries
 
-This library intentionally focuses on canonical SSZ serialization, Merkleization, and Merkle proofs. Full Beacon Chain state-transition functions, libp2p/Snappy networking, BLS12-381 signatures, and KZG commitments are outside scope.
+`SongYZZZ/moon-ssz` targets complete conformance with all data types, canonical encoding/deserialization rules, Merkleization primitives, and Generalized-Index single/multi-proof algorithms defined in the official Ethereum Consensus **Simple Serialize (`simple-serialize.md`)** and **SSZ Merkle Proofs (`merkle-proofs.md`)** specifications, plus EIP-7495 `StableContainer` and EIP-7916 `ProgressiveList`. Any discrepancy against the SSZ specification is treated as a bug to address rather than a permanently excluded standard feature. Separate non-SSZ protocol layers (Beacon Chain state-transition execution, libp2p/Snappy networking, BLS12-381 signatures, and KZG polynomial commitments) belong to distinct modules outside SSZ.
 
 ## License
 
-Licensed under the [Apache License, Version 2.0](LICENSE).
+Copyright 2026 SongYZZZ.
+
+This repository and the published `SongYZZZ/moon-ssz` module are licensed under the full, unmodified standard text of the [Apache License, Version 2.0](LICENSE) (Sections 1 through 9 and Appendix, verbatim from `https://www.apache.org/licenses/LICENSE-2.0.txt`, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`) without reservation or modification. See also [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

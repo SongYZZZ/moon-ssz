@@ -2,6 +2,13 @@
 
 All notable changes to `SongYZZZ/moon-ssz` are documented in this file.
 
+## [0.2.1] - 2026-12-11
+
+### Fixed
+- **Canonical Apache-2.0 license compliance**: replaced the abbreviated root `LICENSE` file with the complete, unmodified 202-line official Apache License, Version 2.0 text (`https://www.apache.org/licenses/LICENSE-2.0.txt`, SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`), restoring all clauses of Sections 1 through 9 and the Appendix verbatim without reservation.
+- Added root `NOTICE` file (`Copyright 2026 SongYZZZ`) and CI SHA-256 verification of `LICENSE` to guarantee consistent, unmodified Apache-2.0 licensing across repository metadata, source distribution, and `mooncakes.io` packaging.
+- Synchronized documentation (`README.md`, `goal.md`, `THIRD_PARTY_NOTICES.md`, `docs/SPEC_COVERAGE.md`, `docs/SUBMISSION_NOTES.md`) with official `moonc v1.0.0-rc2+ca74ebe6d` verification metrics.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

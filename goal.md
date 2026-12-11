@@ -8,10 +8,10 @@
 | --- | --- |
 | 模块名 | `SongYZZZ/moon-ssz` |
 | 代码仓库 | `https://github.com/SongYZZZ/moon-ssz` |
-| 开源协议 | `Apache-2.0` |
+| 开源协议 | `Apache-2.0`（根目录 `LICENSE` 完整无删减采用官方标准文本，附 `NOTICE`） |
 | 开发语言 | 纯 MoonBit（仅依赖 `moonbitlang/core`，零外部第三方依赖、零 C FFI） |
-| 工具链版本 | `moonc v0.10.9+6e6c44045`（支持 `native`、`js`、`wasm-gc` 三后端） |
-| 初验版本 / 终验版本 | `0.1.0`（核心编解码、稀疏 Merkleization 与单字段证明）/ `0.2.0`（多字段证明、路径编译、增量缓存与 EIP-7495 / EIP-7916 扩展） |
+| 工具链版本 | `moonc v1.0.0-rc2+ca74ebe6d`（支持 `native`、`js`、`wasm-gc` 三后端） |
+| 初验版本 / 终验版本 | `0.1.0`（核心编解码、稀疏 Merkleization 与单字段证明）/ `0.2.x`（`0.2.1`：多字段证明、路径编译、增量缓存、EIP-7495 / EIP-7916 扩展及标准 Apache-2.0 全文核验） |
 | 规范依据 | Ethereum Consensus Specs SSZ（Simple Serialize）、Merkle Proofs（Generalized Index）、EIP-7495 `StableContainer`、EIP-7916 `ProgressiveList`、NIST FIPS 180-4 SHA-256 |
 
 ## 2. 项目最终定位与完整数据流
@@ -197,7 +197,7 @@ GitHub Actions（`.github/workflows/ci.yml`）锁定 `hustcer/setup-moonbit@v1.2
 
 ## 16. 开源合规、数据来源与 AI 使用方案
 
-- 项目采用 `Apache-2.0` 许可证，保留完整协议文本于根目录 `LICENSE`。
+- 项目采用标准 `Apache-2.0` 许可证：根目录 `LICENSE` 逐字无删减保留 Apache Software Foundation 官方完整协议正文（含第 1 至第 9 节全部条款与附录，无任何保留或修改），并在根目录 `NOTICE` 中附版权归属声明。
 - 测试向量来源于公开标准（NIST FIPS 180-4、Ethereum Consensus Specs）与本地脚本针对 `remerkleable` 的实时计算，不夹带任何受版权限制的第三方私有代码。
 - 在 `AI_USAGE.md` 中如实披露 AI 辅助范围与人工/自动化验证方式，在 `THIRD_PARTY_NOTICES.md` 中声明标准规范与测试期依赖（`remerkleable` 仅用于外部差分脚本，不打包进库）。
 

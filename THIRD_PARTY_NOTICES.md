@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-`SongYZZZ/moon-ssz` has **zero external runtime dependencies** beyond the MoonBit standard library (`moonbitlang/core`, Apache-2.0).
+`SongYZZZ/moon-ssz` is licensed in full and without reservation under the unmodified standard **Apache License, Version 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)), and has **zero external runtime dependencies** beyond the MoonBit standard library (`moonbitlang/core`, Apache-2.0).
 
 ## Referenced Specifications
 
