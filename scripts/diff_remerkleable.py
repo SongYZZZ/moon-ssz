@@ -29,24 +29,24 @@ def find_moon_exe() -> str:
     env_bin = os.environ.get("MOON_BIN")
     if env_bin and Path(env_bin).is_file():
         return env_bin
-    if os.name == "nt":
-        known = Path(r"D:\Moonbit\bin\moon.exe")
-        if known.is_file():
-            return str(known)
-        found = shutil.which("moon.exe")
-        if found:
-            return found
-    found = shutil.which("moon")
+    exe_name = "moon.exe" if os.name == "nt" else "moon"
+    moon_home = os.environ.get("MOON_HOME")
+    if moon_home:
+        candidate = Path(moon_home) / "bin" / exe_name
+        if candidate.is_file():
+            return str(candidate)
+    found = shutil.which(exe_name) or shutil.which("moon")
     if found:
         return found
-    raise RuntimeError("Could not locate moon executable (set MOON_BIN)")
+    default_home = Path.home() / ".moon" / "bin" / exe_name
+    if default_home.is_file():
+        return str(default_home)
+    raise RuntimeError("Could not locate moon executable (set MOON_BIN or MOON_HOME, or add moon to PATH)")
 
 
 def build_native_cli() -> list[str]:
     moon_exe = find_moon_exe()
     env = os.environ.copy()
-    if os.name == "nt" and "MOON_HOME" not in env and Path(r"D:\Moonbit").is_dir():
-        env["MOON_HOME"] = r"D:\Moonbit"
     subprocess.run(
         [moon_exe, "build", "--target", "native"],
         cwd=ROOT,
@@ -67,8 +67,6 @@ CLI_CMD: list[str] = []
 
 def run_cli(*args: str) -> dict[str, Any]:
     env = os.environ.copy()
-    if os.name == "nt" and "MOON_HOME" not in env and Path(r"D:\Moonbit").is_dir():
-        env["MOON_HOME"] = r"D:\Moonbit"
     proc = subprocess.run(
         [*CLI_CMD, *args],
         cwd=ROOT,
@@ -814,6 +812,50 @@ def make_valid_cases() -> list[tuple[str, Any, Any, Any]]:
                 ),
                 extra=b"\xab\xcd\xef",
             ),
+        )
+    )
+    # Red-team boundary differential cases (limit=0 lists, chunk neighbors 31/33, 128-option Union)
+    cases.append(
+        (
+            "list_uint64_limit_0",
+            {"kind": "list", "element": "uint64", "limit": 0},
+            [],
+            SszList[uint64, 0](),
+        )
+    )
+    cases.append(
+        (
+            "byte_list_limit_0",
+            {"kind": "byte_list", "limit": 0},
+            "0x",
+            ByteList[0](b""),
+        )
+    )
+    cases.append(
+        (
+            "bitlist_limit_0",
+            {"kind": "bitlist", "limit": 0},
+            [],
+            Bitlist[0](),
+        )
+    )
+    for n in (31, 33):
+        raw_n = bytes((i * 19 + 5) & 0xFF for i in range(n))
+        cases.append(
+            (
+                f"byte_vector_chunk_neighbor_{n}",
+                {"kind": "byte_vector", "length": n},
+                hex_b(raw_n),
+                ByteVector[n](raw_n),
+            )
+        )
+    u128_cls = SszUnion[tuple([uint8] * 128)]
+    cases.append(
+        (
+            "union_128_max_selector_127",
+            {"kind": "union", "variants": ["uint8"] * 128},
+            {"selector": 127, "value": 42},
+            u128_cls(selector=127, value=uint8(42)),
         )
     )
     return cases

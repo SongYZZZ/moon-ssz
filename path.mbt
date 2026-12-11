@@ -293,7 +293,10 @@ pub fn compile_path_with_budget(
               if elem_ty.is_basic() {
                 let elems_per_chunk = (32 / elem_ty.basic_byte_size()).to_uint64()
                 let chunk_idx = idx / elems_per_chunk
-                let chunk_lim = ((n * elem_ty.basic_byte_size() + 31) / 32).to_uint64()
+                let chunk_lim = basic_seq_chunk_count(
+                  n.to_uint64(),
+                  elem_ty.basic_byte_size(),
+                )
                 let depth = merkle_tree_depth(chunk_lim)
                 let rel = match
                   get_generalized_index_from_chunk(depth, chunk_idx) {
@@ -327,10 +330,10 @@ pub fn compile_path_with_budget(
               if elem_ty.is_basic() {
                 let elems_per_chunk = (32 / elem_ty.basic_byte_size()).to_uint64()
                 let chunk_idx = idx / elems_per_chunk
-                let chunk_lim = (
-                    limit * elem_ty.basic_byte_size().to_uint64() + 31UL
-                  ) /
-                  32UL
+                let chunk_lim = basic_seq_chunk_count(
+                  limit,
+                  elem_ty.basic_byte_size(),
+                )
                 let depth = merkle_tree_depth(chunk_lim)
                 let rel = match
                   get_generalized_index_from_chunk(depth, chunk_idx) {
@@ -350,7 +353,7 @@ pub fn compile_path_with_budget(
               }
             }
             ByteVector(n) => {
-              let chunk_lim = ((n + 31) / 32).to_uint64()
+              let chunk_lim = ceil_div_u64(n.to_uint64(), 32UL)
               if idx >= chunk_lim {
                 raise make_error(
                   Path,
@@ -369,7 +372,7 @@ pub fn compile_path_with_budget(
               terminal = true
             }
             ByteList(limit) => {
-              let chunk_lim = (limit + 31UL) / 32UL
+              let chunk_lim = ceil_div_u64(limit, 32UL)
               if idx >= chunk_lim {
                 raise make_error(
                   Path,
@@ -389,7 +392,7 @@ pub fn compile_path_with_budget(
               terminal = true
             }
             Bitvector(n) => {
-              let chunk_lim = ((n + 255) / 256).to_uint64()
+              let chunk_lim = ceil_div_u64(n.to_uint64(), 256UL)
               if idx >= chunk_lim {
                 raise make_error(
                   Path,
@@ -408,7 +411,7 @@ pub fn compile_path_with_budget(
               terminal = true
             }
             Bitlist(limit) => {
-              let chunk_lim = (limit + 255UL) / 256UL
+              let chunk_lim = ceil_div_u64(limit, 256UL)
               if idx >= chunk_lim {
                 raise make_error(
                   Path,

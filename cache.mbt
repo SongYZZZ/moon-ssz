@@ -43,6 +43,15 @@ pub fn MerkleCache::new_with_budget(
           )
         }
         let depth = merkle_tree_depth(fields.length().to_uint64())
+        if depth > 20 || 1 << depth > budget.max_list_elements {
+          raise make_error(
+            Budget,
+            BudgetExceeded,
+            0,
+            "",
+            "Container '\{name}' field tree size exceeds MerkleCache budget",
+          )
+        }
         let leaf_slots = 1 << depth
         let base : Array[Array[Byte]] = []
         for i = 0; i < fields.length(); i = i + 1 {

@@ -1,10 +1,10 @@
 {
   "oracle": "ethereum/remerkleable",
-  "total_cases": 84,
-  "valid_codec_htr_cases": 66,
+  "total_cases": 90,
+  "valid_codec_htr_cases": 72,
   "proof_interop_cases": 6,
   "invalid_rejection_cases": 12,
-  "passed": 84,
+  "passed": 90,
   "failed": 0,
   "results": [
     {
@@ -468,6 +468,48 @@
       "passed": true,
       "ssz_bytes": 248,
       "hash_tree_root": "0xe83eca798f386aeda699ed46f2a3ccf123d6ba5c288f8697e7901e82a7199947"
+    },
+    {
+      "case": "list_uint64_limit_0",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 0,
+      "hash_tree_root": "0xf5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+    },
+    {
+      "case": "byte_list_limit_0",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 0,
+      "hash_tree_root": "0xf5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+    },
+    {
+      "case": "bitlist_limit_0",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 1,
+      "hash_tree_root": "0xf5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+    },
+    {
+      "case": "byte_vector_chunk_neighbor_31",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 31,
+      "hash_tree_root": "0x05182b3e5164778a9db0c3d6e9fc0f2235485b6e8194a7bacde0f306192c3f00"
+    },
+    {
+      "case": "byte_vector_chunk_neighbor_33",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 33,
+      "hash_tree_root": "0x27b09f39060b10134d4b340e75a4f03aa7eedaed38ce5c653f702b750c089c5b"
+    },
+    {
+      "case": "union_128_max_selector_127",
+      "category": "valid_codec_htr",
+      "passed": true,
+      "ssz_bytes": 2,
+      "hash_tree_root": "0x486801108c8fd14b3b56f1ae5aa3c5ed4487389641fab3c5696cb0ed853c94d6"
     },
     {
       "case": "proof_header_state_root",

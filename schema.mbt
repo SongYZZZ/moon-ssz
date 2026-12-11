@@ -168,31 +168,62 @@ pub fn SszType::is_variable_size(self : SszType) -> Bool {
 }
 
 ///|
-/// Fixed-size serialized byte length for fixed-size types, or `None` for variable-size types.
-pub fn SszType::fixed_byte_length(self : SszType) -> Int32? {
-  match self {
-    Bool | Uint8 => Some(1)
-    Uint16 => Some(2)
-    Uint32 => Some(4)
-    Uint64 => Some(8)
-    Uint128 => Some(16)
-    Uint256 => Some(32)
-    ByteVector(n) => Some(n)
-    Bitvector(n) => Some((n + 7) / 8)
+const MAX_FIXED_SSZ_BYTES : Int64 = 2147483647L
+
+///|
+/// Checked 64-bit fixed serialized byte length, returning `None` for variable-size types
+/// and `-1L` if the fixed byte size overflows `Int32`.
+fn fixed_byte_length_i64(ty : SszType) -> Int64? {
+  match ty {
+    Bool | Uint8 => Some(1L)
+    Uint16 => Some(2L)
+    Uint32 => Some(4L)
+    Uint64 => Some(8L)
+    Uint128 => Some(16L)
+    Uint256 => Some(32L)
+    ByteVector(n) => if n <= 0 { Some(-1L) } else { Some(n.to_int64()) }
+    Bitvector(n) =>
+      if n <= 0 {
+        Some(-1L)
+      } else {
+        Some((n.to_int64() + 7L) / 8L)
+      }
     Vector(elem, n) =>
-      match elem.fixed_byte_length() {
-        Some(el) => Some(el * n)
-        None => None
+      if n <= 0 {
+        match elem.is_variable_size() {
+          true => None
+          false => Some(-1L)
+        }
+      } else {
+        match fixed_byte_length_i64(elem) {
+          Some(el) =>
+            if el < 0L || el > MAX_FIXED_SSZ_BYTES / n.to_int64() {
+              Some(-1L)
+            } else {
+              Some(el * n.to_int64())
+            }
+          None => None
+        }
       }
     Container(_, fields) => {
-      let mut total = 0
+      let mut total : Int64 = 0L
+      let mut overflow = false
       for f in fields {
-        match f.field_type.fixed_byte_length() {
-          Some(fl) => total = total + fl
+        match fixed_byte_length_i64(f.field_type) {
+          Some(fl) =>
+            if fl < 0L || total > MAX_FIXED_SSZ_BYTES - fl {
+              overflow = true
+            } else {
+              total = total + fl
+            }
           None => return None
         }
       }
-      Some(total)
+      if overflow {
+        Some(-1L)
+      } else {
+        Some(total)
+      }
     }
     ByteList(_) | List(_, _) | Bitlist(_) | Union(_) => None
     StableContainer(_, _, _) | ProgressiveList(_) => None
@@ -200,16 +231,45 @@ pub fn SszType::fixed_byte_length(self : SszType) -> Int32? {
 }
 
 ///|
-/// Length of the fixed part (bytes before variable heap) for a Container.
-pub fn container_fixed_part_length(fields : Array[SszField]) -> Int32 {
-  let mut total = 0
+/// Checked 64-bit container fixed-part byte length (`-1L` on `Int32` overflow).
+fn container_fixed_part_length_i64(fields : Array[SszField]) -> Int64 {
+  let mut total : Int64 = 0L
   for f in fields {
-    match f.field_type.fixed_byte_length() {
-      Some(fl) => total = total + fl
-      None => total = total + 4
+    let add : Int64 = match fixed_byte_length_i64(f.field_type) {
+      Some(fl) => if fl < 0L { return -1L } else { fl }
+      None => 4L
     }
+    if total > MAX_FIXED_SSZ_BYTES - add {
+      return -1L
+    }
+    total = total + add
   }
   total
+}
+
+///|
+/// Fixed-size serialized byte length for fixed-size types, or `None` for variable-size types.
+pub fn SszType::fixed_byte_length(self : SszType) -> Int32? {
+  match fixed_byte_length_i64(self) {
+    Some(v) =>
+      if v >= 0L && v <= MAX_FIXED_SSZ_BYTES {
+        Some(v.to_int())
+      } else {
+        None
+      }
+    None => None
+  }
+}
+
+///|
+/// Length of the fixed part (bytes before variable heap) for a Container.
+pub fn container_fixed_part_length(fields : Array[SszField]) -> Int32 {
+  let v = container_fixed_part_length_i64(fields)
+  if v < 0L {
+    2147483647
+  } else {
+    v.to_int()
+  }
 }
 
 ///|
@@ -263,6 +323,19 @@ fn validate_schema_inner(
         )
       }
       validate_schema_inner(elem, depth + 1, max_depth, join_path(path, "[]"))
+      match fixed_byte_length_i64(ty) {
+        Some(v) =>
+          if v < 0L {
+            raise make_error(
+              Schema,
+              InvalidSchema,
+              0,
+              path,
+              "fixed Vector byte length overflows Int32",
+            )
+          }
+        None => ()
+      }
     }
     List(elem, _) =>
       validate_schema_inner(elem, depth + 1, max_depth, join_path(path, "[]"))
@@ -303,6 +376,15 @@ fn validate_schema_inner(
           depth + 1,
           max_depth,
           join_path(path, fi.name),
+        )
+      }
+      if container_fixed_part_length_i64(fields) < 0L {
+        raise make_error(
+          Schema,
+          InvalidSchema,
+          0,
+          path,
+          "Container '\{name}' fixed-part byte length overflows Int32",
         )
       }
     }
@@ -396,6 +478,15 @@ fn validate_schema_inner(
           depth + 1,
           max_depth,
           join_path(path, fi.name),
+        )
+      }
+      if container_fixed_part_length_i64(fields) < 0L {
+        raise make_error(
+          Schema,
+          InvalidSchema,
+          0,
+          path,
+          "StableContainer '\{name}' fixed-part byte length overflows Int32",
         )
       }
     }

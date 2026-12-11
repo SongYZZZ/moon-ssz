@@ -89,23 +89,52 @@ pub fn pack_bits(bits : Array[Bool]) -> Array[Array[Byte]] {
 }
 
 ///|
+/// Overflow-free unsigned ceiling division `ceil(n / d)` for positive `d` (`0` when `n == 0`).
+fn ceil_div_u64(n : UInt64, d : UInt64) -> UInt64 {
+  if n == 0UL {
+    0UL
+  } else {
+    (n - 1UL) / d + 1UL
+  }
+}
+
+///|
+/// Overflow-free SSZ chunk count for a sequence of `count` basic elements (`elem_byte_size` divides 32).
+fn basic_seq_chunk_count(count : UInt64, elem_byte_size : Int32) -> UInt64 {
+  let elems_per_chunk = (32 / elem_byte_size).to_uint64()
+  ceil_div_u64(count, elems_per_chunk)
+}
+
+///|
 /// Return the SSZ chunk count (or chunk limit for variable-length lists) of a type.
 pub fn SszType::chunk_count(self : SszType) -> UInt64 {
   match self {
     Bool | Uint8 | Uint16 | Uint32 | Uint64 | Uint128 | Uint256 => 1UL
-    ByteVector(n) => ((n + 31) / 32).to_uint64()
-    ByteList(limit) => (limit + 31UL) / 32UL
-    Bitvector(n) => ((n + 255) / 256).to_uint64()
-    Bitlist(limit) => (limit + 255UL) / 256UL
+    ByteVector(n) =>
+      if n <= 0 {
+        0UL
+      } else {
+        ceil_div_u64(n.to_uint64(), 32UL)
+      }
+    ByteList(limit) => ceil_div_u64(limit, 32UL)
+    Bitvector(n) =>
+      if n <= 0 {
+        0UL
+      } else {
+        ceil_div_u64(n.to_uint64(), 256UL)
+      }
+    Bitlist(limit) => ceil_div_u64(limit, 256UL)
     Vector(elem, n) =>
-      if elem.is_basic() {
-        ((n * elem.basic_byte_size() + 31) / 32).to_uint64()
+      if n <= 0 {
+        0UL
+      } else if elem.is_basic() {
+        basic_seq_chunk_count(n.to_uint64(), elem.basic_byte_size())
       } else {
         n.to_uint64()
       }
     List(elem, limit) =>
       if elem.is_basic() {
-        (limit * elem.basic_byte_size().to_uint64() + 31UL) / 32UL
+        basic_seq_chunk_count(limit, elem.basic_byte_size())
       } else {
         limit
       }
@@ -389,7 +418,7 @@ fn sparse_chunk_node(
   }
   let limit_opt : UInt64? = if sub_depth == 0 {
     Some(1UL)
-  } else if sub_depth <= 62 {
+  } else if sub_depth <= 63 {
     Some(1UL << sub_depth)
   } else {
     None
@@ -437,7 +466,7 @@ fn hash_tree_root_inner(
           "ByteVector[\{n}] expected \{n} bytes, got \{bs.length()}",
         )
       }
-      let lim = ((n + 31) / 32).to_uint64()
+      let lim = ceil_div_u64(n.to_uint64(), 32UL)
       merkleize_sparse_inner(pack_bytes(bs), Some(lim), path)
     }
     (ByteList(limit), VBytes(bs)) => {
@@ -450,7 +479,7 @@ fn hash_tree_root_inner(
           "ByteList length \{bs.length()} exceeds limit \{limit}",
         )
       }
-      let chunk_lim = (limit + 31UL) / 32UL
+      let chunk_lim = ceil_div_u64(limit, 32UL)
       let data_root = merkleize_sparse_inner(
         pack_bytes(bs),
         Some(chunk_lim),
@@ -468,7 +497,7 @@ fn hash_tree_root_inner(
           "Bitvector[\{n}] expected \{n} bits, got \{bits.length()}",
         )
       }
-      let chunk_lim = ((n + 255) / 256).to_uint64()
+      let chunk_lim = ceil_div_u64(n.to_uint64(), 256UL)
       merkleize_sparse_inner(pack_bits(bits), Some(chunk_lim), path)
     }
     (Bitlist(limit), VBits(bits)) => {
@@ -481,7 +510,7 @@ fn hash_tree_root_inner(
           "Bitlist length \{bits.length()} exceeds limit \{limit}",
         )
       }
-      let chunk_lim = (limit + 255UL) / 256UL
+      let chunk_lim = ceil_div_u64(limit, 256UL)
       let data_root = merkleize_sparse_inner(
         pack_bits(bits),
         Some(chunk_lim),
@@ -501,7 +530,10 @@ fn hash_tree_root_inner(
       }
       if elem_ty.is_basic() {
         let raw = encode_sequence(elem_ty, items, depth, budget, path)
-        let chunk_lim = ((n * elem_ty.basic_byte_size() + 31) / 32).to_uint64()
+        let chunk_lim = basic_seq_chunk_count(
+          n.to_uint64(),
+          elem_ty.basic_byte_size(),
+        )
         merkleize_sparse_inner(pack_bytes(raw), Some(chunk_lim), path)
       } else {
         let roots : Array[Array[Byte]] = []
@@ -540,8 +572,7 @@ fn hash_tree_root_inner(
       }
       let data_root = if elem_ty.is_basic() {
         let raw = encode_sequence(elem_ty, items, depth, budget, path)
-        let chunk_lim = (limit * elem_ty.basic_byte_size().to_uint64() + 31UL) /
-          32UL
+        let chunk_lim = basic_seq_chunk_count(limit, elem_ty.basic_byte_size())
         merkleize_sparse_inner(pack_bytes(raw), Some(chunk_lim), path)
       } else {
         let roots : Array[Array[Byte]] = []
@@ -793,7 +824,7 @@ fn resolve_node_by_bits(
         "cannot descend below 32-byte basic leaf chunk",
       )
     (ByteVector(n), VBytes(bs)) => {
-      let chunk_lim = ((n + 31) / 32).to_uint64()
+      let chunk_lim = ceil_div_u64(n.to_uint64(), 32UL)
       let tree_d = merkle_tree_depth(chunk_lim)
       if rem > tree_d {
         raise make_error(
@@ -808,7 +839,7 @@ fn resolve_node_by_bits(
       sparse_chunk_node(pack_bytes(bs), tree_d, prefix, tree_d - rem, path)
     }
     (Bitvector(n), VBits(vbits)) => {
-      let chunk_lim = ((n + 255) / 256).to_uint64()
+      let chunk_lim = ceil_div_u64(n.to_uint64(), 256UL)
       let tree_d = merkle_tree_depth(chunk_lim)
       if rem > tree_d {
         raise make_error(
@@ -836,7 +867,7 @@ fn resolve_node_by_bits(
         }
         u64_to_chunk(bs.length().to_uint64())
       } else {
-        let chunk_lim = (limit + 31UL) / 32UL
+        let chunk_lim = ceil_div_u64(limit, 32UL)
         let tree_d = merkle_tree_depth(chunk_lim)
         let sub_rem = rem - 1
         if sub_rem > tree_d {
@@ -872,7 +903,7 @@ fn resolve_node_by_bits(
         }
         u64_to_chunk(vbits.length().to_uint64())
       } else {
-        let chunk_lim = (limit + 255UL) / 256UL
+        let chunk_lim = ceil_div_u64(limit, 256UL)
         let tree_d = merkle_tree_depth(chunk_lim)
         let sub_rem = rem - 1
         if sub_rem > tree_d {
@@ -896,7 +927,10 @@ fn resolve_node_by_bits(
     }
     (Vector(elem_ty, n), VSeq(items)) =>
       if elem_ty.is_basic() {
-        let chunk_lim = ((n * elem_ty.basic_byte_size() + 31) / 32).to_uint64()
+        let chunk_lim = basic_seq_chunk_count(
+          n.to_uint64(),
+          elem_ty.basic_byte_size(),
+        )
         let tree_d = merkle_tree_depth(chunk_lim)
         if rem > tree_d {
           raise make_error(
@@ -971,8 +1005,10 @@ fn resolve_node_by_bits(
         let sub_pos = bit_pos + 1
         let sub_rem = rem - 1
         if elem_ty.is_basic() {
-          let chunk_lim = (limit * elem_ty.basic_byte_size().to_uint64() + 31UL) /
-            32UL
+          let chunk_lim = basic_seq_chunk_count(
+            limit,
+            elem_ty.basic_byte_size(),
+          )
           let tree_d = merkle_tree_depth(chunk_lim)
           if sub_rem > tree_d {
             raise make_error(
@@ -1041,7 +1077,7 @@ fn resolve_node_by_bits(
               }
               let lim_opt : UInt64? = if sub_d == 0 {
                 Some(1UL)
-              } else if sub_d <= 62 {
+              } else if sub_d <= 63 {
                 Some(1UL << sub_d)
               } else {
                 None
