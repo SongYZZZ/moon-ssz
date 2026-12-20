@@ -102,16 +102,57 @@ fn JsonParser::parse_string(self : JsonParser) -> String raise {
           code = (code << 4) | nib
           self.pos = self.pos + 1
         }
-        match code.to_char() {
-          Some(c) => sb.write_char(c)
-          None =>
+        if code >= 0xD800 && code <= 0xDBFF {
+          if self.pos + 6 > self.chars.length() ||
+            self.chars[self.pos] != '\\' ||
+            self.chars[self.pos + 1] != 'u' {
             raise make_error(
               Input,
               InvalidJson,
               self.pos,
               "",
-              "invalid unicode code point",
+              "unpaired UTF-16 high surrogate in \\u escape",
             )
+          }
+          self.pos = self.pos + 2
+          let mut low = 0
+          for _k = 0; _k < 4; _k = _k + 1 {
+            let nib = hex_char_to_nibble(self.chars[self.pos])
+            if nib < 0 {
+              raise make_error(
+                Input,
+                InvalidJson,
+                self.pos,
+                "",
+                "invalid hex in low surrogate \\u escape",
+              )
+            }
+            low = (low << 4) | nib
+            self.pos = self.pos + 1
+          }
+          if low < 0xDC00 || low > 0xDFFF {
+            raise make_error(
+              Input,
+              InvalidJson,
+              self.pos - 4,
+              "",
+              "expected UTF-16 low surrogate in 0xDC00..0xDFFF",
+            )
+          }
+          let scalar = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
+          sb.write_char(scalar.to_char().unwrap())
+        } else {
+          match code.to_char() {
+            Some(c) => sb.write_char(c)
+            None =>
+              raise make_error(
+                Input,
+                InvalidJson,
+                self.pos,
+                "",
+                "invalid unicode code point",
+              )
+          }
         }
       } else {
         raise make_error(
@@ -122,6 +163,14 @@ fn JsonParser::parse_string(self : JsonParser) -> String raise {
           "unsupported escape sequence",
         )
       }
+    } else if ch.to_int() < 0x20 {
+      raise make_error(
+        Input,
+        InvalidJson,
+        self.pos - 1,
+        "",
+        "unescaped ASCII control character in JSON string",
+      )
     } else {
       sb.write_char(ch)
     }
@@ -153,6 +202,7 @@ fn JsonParser::parse_number(self : JsonParser) -> String raise {
     sb.write_char('-')
     self.pos = self.pos + 1
   }
+  let int_start = self.pos
   let mut digits = 0
   while self.pos < self.chars.length() {
     let c = self.chars[self.pos]
@@ -167,6 +217,15 @@ fn JsonParser::parse_number(self : JsonParser) -> String raise {
   }
   if digits == 0 {
     raise make_error(Input, InvalidJson, start, "", "invalid JSON number")
+  }
+  if digits > 1 && self.chars[int_start] == '0' {
+    raise make_error(
+      Input,
+      InvalidJson,
+      start,
+      "",
+      "JSON number cannot have leading zeros",
+    )
   }
   if self.pos < self.chars.length() && self.chars[self.pos] == '.' {
     sb.write_char('.')
@@ -190,6 +249,37 @@ fn JsonParser::parse_number(self : JsonParser) -> String raise {
         self.pos,
         "",
         "invalid fractional JSON number",
+      )
+    }
+  }
+  if self.pos < self.chars.length() &&
+    (self.chars[self.pos] == 'e' || self.chars[self.pos] == 'E') {
+    sb.write_char(self.chars[self.pos])
+    self.pos = self.pos + 1
+    if self.pos < self.chars.length() &&
+      (self.chars[self.pos] == '+' || self.chars[self.pos] == '-') {
+      sb.write_char(self.chars[self.pos])
+      self.pos = self.pos + 1
+    }
+    let mut exp_digits = 0
+    while self.pos < self.chars.length() {
+      let c = self.chars[self.pos]
+      let code = c.to_int()
+      if code >= 48 && code <= 57 {
+        sb.write_char(c)
+        exp_digits = exp_digits + 1
+        self.pos = self.pos + 1
+      } else {
+        break
+      }
+    }
+    if exp_digits == 0 {
+      raise make_error(
+        Input,
+        InvalidJson,
+        self.pos,
+        "",
+        "invalid exponent in JSON number",
       )
     }
   }
@@ -276,6 +366,17 @@ fn JsonParser::parse_value(self : JsonParser, depth : Int32) -> JsonVal raise {
       while true {
         self.skip_ws()
         let key = self.parse_string()
+        for existing in entries {
+          if existing.0 == key {
+            raise make_error(
+              Input,
+              InvalidJson,
+              self.pos,
+              key,
+              "duplicate JSON object key '\{key}'",
+            )
+          }
+        }
         self.skip_ws()
         match self.peek() {
           Some(':') => self.pos = self.pos + 1

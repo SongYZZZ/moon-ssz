@@ -2,6 +2,14 @@
 
 All notable changes to `SongYZZZ/moon-ssz` are documented in this file.
 
+## [0.2.3] - 2026-12-20
+
+### Fixed
+- **RFC 8259 strict JSON interchange hardening** (`json_codec.mbt`): added UTF-16 surrogate-pair (`\uD800..\uDBFF` + `\uDC00..\uDFFF`) decoding with unpaired-surrogate rejection, rejected unescaped ASCII control characters (`U+0000..U+001F`) inside strings, rejected leading-zero JSON numbers (`01`, `-00`) while parsing scientific exponent syntax cleanly, and rejected duplicate JSON object keys.
+
+### Added
+- Added RFC 8259 JSON red-team regression suite (`redteam_boundary_test.mbt`, **171/171** tests passing across `native`, `js`, and `wasm-gc`), subpackage `README.md` documentation for `cmd/main` and all 10 `examples/*` packages on Mooncakes, and upgraded CI to `hustcer/setup-moonbit@v1.27`.
+
 ## [0.2.2] - 2026-12-11
 
 ### Fixed

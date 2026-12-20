@@ -28,7 +28,7 @@ jobs:
           node-version: '20'
 
       - name: Setup MoonBit
-        uses: hustcer/setup-moonbit@v1.22
+        uses: hustcer/setup-moonbit@v1.27
 
       - name: Check formatting
         run: moon fmt --check
@@ -63,7 +63,7 @@ jobs:
           moon run cmd/main --target wasm-gc -- version
           BIN="_build/native/release/build/cmd/main/main.exe"
           if [ ! -f "$BIN" ]; then BIN="_build/native/release/build/cmd/main/main"; fi
-          "$BIN" version | grep -q '"version":"0.2.2"'
+          "$BIN" version | grep -q '"version":"0.2.3"'
           "$BIN" help | grep -q '"multiproof"'
           "$BIN" encode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '{"a":"42","b":true}' | grep -q '0x2a0000000000000001'
           "$BIN" decode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' | grep -q '"a":"42"'
@@ -106,20 +106,20 @@ jobs:
         run: pip install remerkleable
 
       - name: Setup MoonBit
-        uses: hustcer/setup-moonbit@v1.22
+        uses: hustcer/setup-moonbit@v1.27
 
       - name: Run 90-case remerkleable differential suite
         run: python3 scripts/diff_remerkleable.py
 
   registry-install:
-    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.2.2)
+    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.2.3)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - uses: hustcer/setup-moonbit@v1.22
+      - uses: hustcer/setup-moonbit@v1.27
 
       - name: Install from mooncakes.io and run public API on native, js, and wasm-gc
         run: |
@@ -127,7 +127,7 @@ jobs:
           moon update
           moon new consumer
           cd consumer
-          moon add SongYZZZ/moon-ssz@0.2.2
+          moon add SongYZZZ/moon-ssz@0.2.3
           echo "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  .mooncakes/SongYZZZ/moon-ssz/LICENSE" | sha256sum -c -
           cat > cmd/main/moon.pkg <<'EOF'
           import {

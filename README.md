@@ -3,7 +3,7 @@
 Pure MoonBit implementation of the Ethereum Consensus Specification **SSZ (Simple Serialize)** binary codec, zero-hash sparse **HashTreeRoot** Merkleization engine, **Generalized-Index (`Gindex`)** single & multi-proof generator/verifier, path-to-Gindex compiler, incremental `MerkleCache`, and **EIP-7495 `StableContainer` / EIP-7916 `ProgressiveList`** draft extensions.
 
 - **Zero external runtime dependencies**: uses only `moonbitlang/core` (pure MoonBit FIPS 180-4 SHA-256, `UInt128`, `UInt256`, JSON/DSL parser, zero C FFI).
-- **Cross-target parity**: compiles in Debug & Release and passes all **170** named tests identically on `native`, `js`, and `wasm-gc` (`moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`, `--deny-warn`).
+- **Cross-target parity**: compiles in Debug & Release and passes all **171** named tests identically on `native`, `js`, and `wasm-gc` (`moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`, `--deny-warn`).
 - **Differential-tested against `ethereum/remerkleable`**: **90/90** cases (72 valid codec + `HashTreeRoot` cases including `limit=0`, chunk boundary neighbors, 128-option `Union`, and sparse `List[uint64, 2^40]`; 6 single/multi-proofs; 12 malformed rejection vectors) verified with 0 mismatches.
 
 ## Environment & Toolchain

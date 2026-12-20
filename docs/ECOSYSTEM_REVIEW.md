@@ -1,8 +1,8 @@
 # Ecosystem Deduplication & Comparative Research (`SongYZZZ/moon-ssz`)
 
 - **Initial Audit Date**: 2026-12-09
-- **Re-verification Date**: 2026-12-11
-- **Target Module**: `SongYZZZ/moon-ssz` (`v0.2.2`)
+- **Re-verification Date**: 2026-12-20
+- **Target Module**: `SongYZZZ/moon-ssz` (`v0.2.3`)
 
 ## 1. Dual-Site Ecosystem Search Summary
 

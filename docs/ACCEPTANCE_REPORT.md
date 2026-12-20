@@ -1,4 +1,4 @@
-# 内部终审交付验收报告（`SongYZZZ/moon-ssz` `v0.2.2`）
+# 内部终审交付验收报告（`SongYZZZ/moon-ssz` `v0.2.3`）
 
 本文档严格按照《MoonBit 黑客松项目全生命周期开发、合规审计与最终验收规范》第二十五节与第二十六节编制。所有检查项状态仅使用 `PASS`、`FAIL`、`UNVERIFIED` 或带依据的 `NOT APPLICABLE`，每项结论均附实测证据来源。
 
@@ -6,10 +6,10 @@
 
 ## 1. 当前参赛规则及来源（状态：`PASS`）
 
-- **核查日期**：2026-12-11（Asia/Shanghai）
-- **适用赛期**：2026 MoonBit 黑客松十二月赛（12 月赛季）
+- **核查日期**：2026-12-20（Asia/Shanghai）
+- **适用赛期**：2026 MoonBit 黑客松十二月赛（报名与验收截止：北京时间 2026-12-31 23:59）
 - **已核验官方来源（实测 HTTP 200）**：
-  1. `https://moonbitlang.github.io/Hackathon2026/` 与 `https://github.com/moonbitlang/Hackathon2026`（`src/App.tsx` SHA `255997032050e3fd69a1e94a8405df5a86f54bd3`）：明确当前赛季为「十二月赛」，滚动资格审核，公开仓库持续提交，报名与验收截止日期以赛事官方通知为准。
+  1. `https://moonbitlang.github.io/Hackathon2026/`、`https://moonbitlang.github.io/Hackathon2026/events/2026-12/`（2026-12-18 新增十二月赛专题页，提交 `c175f90` / `a596db4`）与 `https://github.com/moonbitlang/Hackathon2026`：明确当前赛季为「十二月赛」，滚动资格审核，公开仓库持续提交。
   2. 飞书官方章程 `https://bxup9uklfcb.feishu.cn/wiki/Dx4Bwd6D1i3GfHkajQCcF7SznEd` 与 12 月报名表 `https://bxup9uklfcb.feishu.cn/share/base/form/shrcnWUMlgpbwHaXgzV7HmNhNhg`：4 项各 25 分季度评选标准（工程深度与实现强度、技术贡献与攻关、生态增量、开发与验证能力）。
   3. `https://moonbitlang.github.io/OSC2026/` 与 `https://github.com/moonbitlang/OSC2026`：核实为母赛事暑期历史赛程，未将历史赛期时间套用于 12 月赛。
   4. `https://mooncakes.io/` 与 `https://docs.moonbitlang.com/`：核实包注册表索引及官方文档站当前线上工具链规范。
@@ -17,16 +17,16 @@
 
 ## 2. 项目核心价值与生态查重结果（状态：`PASS`）
 
-- **检索范围与日期**：2026-12-09 初查、2026-12-11 复查 `mooncakes.io` 全量 4,353 个公开模块索引与 GitHub MoonBit 仓库。
+- **检索范围与日期**：2026-12-09 初查、2026-12-11 二轮复查、2026-12-20 三轮实时检索 `mooncakes.io` 注册表（`moon search`）与 GitHub MoonBit 仓库。
 - **多词根关键词**：`ssz`、`simple serialize`、`hash_tree_root`、`HashTreeRoot`、`merkleize`、`gindex`、`generalized index`、`multiproof`、`remerkleable`、`eip-7495`、`eip-7916`。
 - **近邻源码逐功能对比**：核查 `poteto0/endor`、`ShiChengxu/moonappend`（RFC 9162 顺序日志树）、`MoonSecureCodec` 源码树，确认 MoonBit 生态此前无 Ethereum SSZ 二进制编解码、零哈希稀疏 `HashTreeRoot` 及广义索引 Multi-Proof 实现。详见 [`docs/ECOSYSTEM_REVIEW.md`](ECOSYSTEM_REVIEW.md)。
 
 ## 3. 当前 Git Commit SHA 和版本（状态：`PASS`）
 
 - **模块名称**：`SongYZZZ/moon-ssz`
-- **当前版本**：`0.2.2`（`moon.mod` 与 `version.mbt` `library_version()` 单一真相源一致）
-- **代码基准提交**：以本仓库 `main` 分支最新公开提交为准（`0.2.1` 基线提交 `0c58ed0` 已通过 GitHub Actions Run `48728960525`；`0.2.2` 提交记录见 GitHub `commits/main` 与第 17 节 CI 记录）。
-- **有效代码规模**：`python scripts/count_code.py` 实测 48 个 `.mbt` 文件，共 **11,947 行**有效非空非注释 MoonBit 代码（核心库 `7,697` 行、测试 `3,768` 行、CLI 入口 `62` 行、10 个示例 `420` 行；总行数 `13,202` 行）。
+- **当前版本**：`0.2.3`（`moon.mod` 与 `version.mbt` `library_version()` 单一真相源一致）
+- **代码基准提交**：以本仓库 `main` 分支最新公开提交为准（累计连续有效提交 ≥ 23 次，对应 CI Run 见 GitHub `commits/main` 与第 17 节 CI 记录）。
+- **有效代码规模**：`python scripts/count_code.py` 实测 48 个 `.mbt` 文件，共 **12,071 行**有效非空非注释 MoonBit 代码（核心库 `7,798` 行、测试 `3,791` 行、CLI 入口 `62` 行、10 个示例 `420` 行；总行数 `13,334` 行）。
 
 ## 4. 标准符合性检查结果（状态：`PASS`）
 
@@ -40,7 +40,7 @@
 ## 6. 工具链和依赖版本（状态：`PASS`）
 
 - **操作系统及架构**：Windows 10/11 x86_64（本地开发环境）+ Ubuntu 24.04 x86_64（GitHub Actions CI 环境）
-- **MoonBit 工具链**：`moon 0.1.20261207 (454d7df 2026-12-07)` / `moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)` / `moonrun 0.1.20261207`（与官方 `hustcer/setup-moonbit@v1.22` 完全一致）
+- **MoonBit 工具链**：`moon 0.1.20261207 (454d7df 2026-12-07)` / `moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)` / `moonrun 0.1.20261207`（与官方 `hustcer/setup-moonbit@v1.27` 完全一致）
 - **运行时直接与传递依赖**：仅标准库 `moonbitlang/core`（零第三方 Mooncakes 依赖、零 C FFI）
 - **外部测试对照环境**：Python 3.12 + `ethereum/remerkleable`（仅用于 `scripts/diff_remerkleable.py`，不随包分发）
 
@@ -65,16 +65,16 @@
 | `moon build --target native --release` | `0` | 生成原生 Release CLI 与示例 |
 | `moon build --target js --release` | `0` | 生成 JS Release CLI 与示例 |
 | `moon build --target wasm-gc --release` | `0` | 生成 Wasm-GC Release CLI 与示例 |
-| `moon test --target native --deny-warn` | `0` | `Total tests: 170, passed: 170, failed: 0.` |
-| `moon test --target js --deny-warn` | `0` | `Total tests: 170, passed: 170, failed: 0.` |
-| `moon test --target wasm-gc --deny-warn` | `0` | `Total tests: 170, passed: 170, failed: 0.` |
+| `moon test --target native --deny-warn` | `0` | `Total tests: 171, passed: 171, failed: 0.` |
+| `moon test --target js --deny-warn` | `0` | `Total tests: 171, passed: 171, failed: 0.` |
+| `moon test --target wasm-gc --deny-warn` | `0` | `Total tests: 171, passed: 171, failed: 0.` |
 | `moon run examples/<10 个示例>` | `0` | 10/10 示例运行输出正常 |
 | `python scripts/diff_remerkleable.py` | `0` | `90/90 passed, 0 failed (valid=72, proofs=6, invalid=12)` |
 | `_build/native/release/build/cmd/main/main.exe decode '"bool"' 0x02` | `1` | 非法输入输出结构化 `InvalidBool` JSON 并以退出码 `1` 终止 |
 
 ## 9. 单元测试和集成测试结果（状态：`PASS`）
 
-- 16 个 `*_test.mbt` 测试文件共 **170 个具名测试**在 `native`、`js`、`wasm-gc` 三后端全部 `170/170` 通过，覆盖 SHA-256、`UInt128`/`UInt256`、全类型 Schema/Value/JSON/DSL、编解码、稀疏 Merkleization、单/多分支证明、路径编译、`MerkleCache`、EIP-7495/7916、12 种信标链真实容器与公共 API 错误边界。
+- 16 个 `*_test.mbt` 测试文件共 **171 个具名测试**在 `native`、`js`、`wasm-gc` 三后端全部 `171/171` 通过，覆盖 SHA-256、`UInt128`/`UInt256`、全类型 Schema/Value/JSON/DSL（含 RFC 8259 控制字符、前导零、重复键与 UTF-16 代理对边界）、编解码、稀疏 Merkleization、单/多分支证明、路径编译、`MerkleCache`、EIP-7495/7916、12 种信标链真实容器与公共 API 错误边界。
 
 ## 10. CLI 端到端验证结果（状态：`PASS`）
 
@@ -118,17 +118,17 @@
 - `.github/workflows/ci.yml` 包含三大作业：
   1. `moonbit`：`LICENSE` SHA-256 校验、`moon fmt --check`、三后端 `moon check --deny-warn`、三后端 `moon test --deny-warn`、三后端 Debug & Release 构建、`moon info` 差异检查、native Release CLI 多子命令与错误退出码实测、10 个示例运行、`moon package --list`。
   2. `interop-remerkleable`：Ubuntu + Python 3.12 在线安装 `remerkleable` 并运行 90 组差分套件。
-  3. `registry-install`：干净环境执行 `moon new` + `moon add SongYZZZ/moon-ssz@0.2.2`，校验下载包内 `LICENSE` SHA-256 并在三后端运行公开 API。
+  3. `registry-install`：干净环境执行 `moon new` + `moon add SongYZZZ/moon-ssz@0.2.3`，校验下载包内 `LICENSE` SHA-256 并在三后端运行公开 API。
 - 每次推送后均核验最新 `HEAD` Commit 对应的 GitHub Actions Run 状态为 `completed / success`。
 
 ## 18. Mooncakes 发布及独立安装验证（状态：`PASS`）
 
-- 已发布至 `https://mooncakes.io/docs/SongYZZZ/moon-ssz`（版本 `0.2.2`，下载地址 `https://download.mooncakes.io/user/SongYZZZ/moon-ssz/0.2.2.zip`），实测核验发布归档内含完整无删减 `LICENSE`（SHA-256 `cfc7749b...`）与 `NOTICE`。
-- 在脱离开发工作区的独立干净目录中通过 `git clone` 冷启动复现 README 构建/测试指令，并创建独立消费者工程安装 `SongYZZZ/moon-ssz@0.2.2` 在 `native`、`js`、`wasm-gc` 三后端调用公开 API 验证通过。
+- 已发布至 `https://mooncakes.io/docs/SongYZZZ/moon-ssz`（版本 `0.2.3`，下载地址 `https://download.mooncakes.io/user/SongYZZZ/moon-ssz/0.2.3.zip`），实测核验发布归档内含完整无删减 `LICENSE`（SHA-256 `cfc7749b...`）、`NOTICE` 及全部子包 `README.md`。
+- 在脱离开发工作区的独立干净目录中通过 `git clone` 冷启动复现 README 构建/测试指令，并创建独立消费者工程安装 `SongYZZZ/moon-ssz@0.2.3` 在 `native`、`js`、`wasm-gc` 三后端调用公开 API 验证通过。
 
 ## 19. 申报承诺与实际交付一致性（状态：`PASS`）
 
-- 仓库实现、公开 API、12 命令 CLI、10 个示例、测试规模（170 具名测试 + 90 组外部差分）、许可证全文及项目链接与技术素材完全一致，无夸大未实现功能或指向错误仓库问题。
+- 仓库实现、公开 API、12 命令 CLI、10 个示例、测试规模（171 具名测试 + 90 组外部差分）、许可证全文及项目链接与技术素材完全一致，无夸大未实现功能或指向错误仓库问题。
 
 ## 20. 未完成事项、已知限制及剩余风险（状态：`PASS`）
 

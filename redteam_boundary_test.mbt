@@ -177,3 +177,34 @@ test "red-team: exact chunk/byte threshold neighbors (7/8/9, 31/32/33, 255/256/2
   assert_true(validate_schema(d3_ty, b2) is Err(_))
   assert_true(ssz_encode_with_budget(d3_ty, d3_val, b2) is Err(_))
 }
+
+///|
+test "red-team: RFC 8259 JSON parser enforces control chars, leading zeros, duplicate keys, and UTF-16 surrogate pairs" {
+  // Valid UTF-16 surrogate pair \uD83D\uDE80 (U+1F680) decodes cleanly
+  match parse_json("\"\\uD83D\\uDE80\"") {
+    Ok(JString(s)) => assert_eq(s, "🚀")
+    _ => abort("expected decoded UTF-16 surrogate pair")
+  }
+  // Unpaired high or low surrogates must be rejected
+  assert_true(parse_json("\"\\uD83D\"") is Err(_))
+  assert_true(parse_json("\"\\uD83D\\u0041\"") is Err(_))
+  assert_true(parse_json("\"\\uDE80\"") is Err(_))
+  // Unescaped ASCII control characters (U+0000..U+001F) must be rejected
+  assert_true(parse_json("\"line1\nline2\"") is Err(_))
+  assert_true(parse_json("\"tab\there\"") is Err(_))
+  // Leading zeros in JSON numbers must be rejected per RFC 8259 §6
+  assert_true(parse_json("01") is Err(_))
+  assert_true(parse_json("-00") is Err(_))
+  assert_true(parse_json("0") is Ok(_))
+  // Scientific exponent syntax is parsed as JNumber (and rejected cleanly for integer SSZ types)
+  assert_true(parse_json("1e5") is Ok(_))
+  assert_true(value_from_json(ssz_uint64(), "1e5") is Err(_))
+  // Duplicate JSON object keys must be rejected
+  let pair_ty = ssz_container("Pair", [
+    ssz_field("a", ssz_uint64()),
+    ssz_field("b", ssz_bool()),
+  ])
+  assert_true(
+    value_from_json(pair_ty, "{\"a\":\"1\",\"a\":\"2\",\"b\":true}") is Err(_),
+  )
+}
