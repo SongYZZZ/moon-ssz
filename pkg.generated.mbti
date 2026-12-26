@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "SongYZZZ/moon-ssz"
 
 // Values
@@ -132,6 +132,10 @@ pub fn ssz_container(String, Array[SszField]) -> SszType
 
 pub fn ssz_decode(SszType, Array[Byte]) -> Result[SszValue, SszError]
 
+pub fn ssz_decode_by_path(SszType, Array[Byte], String) -> Result[SszValue, SszError]
+
+pub fn ssz_decode_by_path_with_budget(SszType, Array[Byte], String, SszBudget) -> Result[SszValue, SszError]
+
 pub fn ssz_decode_with_budget(SszType, Array[Byte], SszBudget) -> Result[SszValue, SszError]
 
 pub fn ssz_encode(SszType, SszValue) -> Result[Array[Byte], SszError]
@@ -142,7 +146,13 @@ pub fn ssz_field(String, SszType) -> SszField
 
 pub fn ssz_list(SszType, UInt64) -> SszType
 
+pub fn ssz_progressive_bitlist() -> SszType
+
 pub fn ssz_progressive_list(SszType) -> SszType
+
+pub fn ssz_slice_by_path(SszType, Array[Byte], String) -> Result[SszSlice, SszError]
+
+pub fn ssz_slice_by_path_with_budget(SszType, Array[Byte], String, SszBudget) -> Result[SszSlice, SszError]
 
 pub fn ssz_stable_container(String, Array[SszField], Int32) -> SszType
 
@@ -333,6 +343,18 @@ pub struct SszField {
   field_type : SszType
 }
 
+pub struct SszSlice {
+  start : Int32
+  end : Int32
+  target_type : SszType
+  bytes : Array[Byte]
+}
+pub fn SszSlice::byte_length(Self) -> Int32
+pub fn SszSlice::bytes(Self) -> Array[Byte]
+pub fn SszSlice::end(Self) -> Int32
+pub fn SszSlice::start(Self) -> Int32
+pub fn SszSlice::target_type(Self) -> SszType
+
 pub(all) enum SszType {
   Bool
   Uint8
@@ -351,6 +373,7 @@ pub(all) enum SszType {
   Union(Array[SszType?])
   StableContainer(String, Array[SszField], Int32)
   ProgressiveList(SszType)
+  ProgressiveBitlist
 }
 pub fn SszType::basic_byte_size(Self) -> Int32
 pub fn SszType::chunk_count(Self) -> UInt64

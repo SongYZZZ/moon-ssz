@@ -408,6 +408,33 @@ pub fn run_cli(args : Array[String]) -> String {
     let n = raw.length()
     return "{\"ok\":true,\"command\":\"inspect\",\"bytes\":\{n},\"variable_size\":\{is_var},\"chunk_count\":\"\{chunks}\",\"root\":\"\{rhex}\",\"value\":\{vj}}"
   }
+  if cmd == "slice" {
+    if args.length() != 4 {
+      return cli_err_json(
+        "Input", "InvalidJson", "usage: slice <schema-json> <ssz-hex> <path>",
+      )
+    }
+    let ty = match parse_schema_json(args[1]) {
+      Ok(t) => t
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let raw = match hex_to_bytes(args[2]) {
+      Ok(bs) => bs
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let sl = match ssz_slice_by_path(ty, raw, args[3]) {
+      Ok(s) => s
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let val = match ssz_decode_by_path(ty, raw, args[3]) {
+      Ok(v) => v
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let shex = bytes_to_hex(sl.bytes())
+    let vj = value_to_json(val)
+    let p_esc = json_escape(args[3])
+    return "{\"ok\":true,\"command\":\"slice\",\"path\":\"\{p_esc}\",\"start\":\{sl.start()},\"end\":\{sl.end()},\"bytes\":\{sl.byte_length()},\"ssz_hex\":\"\{shex}\",\"value\":\{vj}}"
+  }
   if cmd == "bench" {
     let iters = if args.length() >= 2 {
       match parse_uint64_str(args[1]) {
@@ -425,5 +452,5 @@ pub fn run_cli(args : Array[String]) -> String {
 ///|
 fn help_json() -> String {
   let ver = library_version()
-  "{\"ok\":true,\"command\":\"help\",\"version\":\"\{ver}\",\"commands\":[\"version\",\"help\",\"encode\",\"decode\",\"hash-tree-root\",\"gindex\",\"prove\",\"verify-proof\",\"multiproof\",\"verify-multiproof\",\"inspect\",\"bench\"]}"
+  "{\"ok\":true,\"command\":\"help\",\"version\":\"\{ver}\",\"commands\":[\"version\",\"help\",\"encode\",\"decode\",\"slice\",\"hash-tree-root\",\"gindex\",\"prove\",\"verify-proof\",\"multiproof\",\"verify-multiproof\",\"inspect\",\"bench\"]}"
 }

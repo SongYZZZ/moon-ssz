@@ -65,6 +65,8 @@ fn schema_from_json_inner(
         ByteVector(48)
       } else if lower == "bytes96" {
         ByteVector(96)
+      } else if lower == "progressive_bitlist" || lower == "progressivebitlist" {
+        ProgressiveBitlist
       } else {
         raise make_error(
           Schema,
@@ -311,6 +313,9 @@ fn schema_from_json_inner(
           join_path(path, "element"),
         )
         ProgressiveList(elem)
+      } else if kind_str == "progressive_bitlist" ||
+        kind_str == "progressivebitlist" {
+        ProgressiveBitlist
       } else {
         raise make_error(
           Schema,

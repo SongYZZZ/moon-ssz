@@ -995,6 +995,43 @@ fn json_to_ssz_value_inner(
             "expected JSON array for ProgressiveList",
           )
       }
+    ProgressiveBitlist =>
+      match j {
+        JArray(items) => {
+          if items.length() > budget.max_list_elements {
+            raise make_error(
+              Budget,
+              BudgetExceeded,
+              0,
+              path,
+              "ProgressiveBitlist length exceeds budget max_list_elements",
+            )
+          }
+          let bits : Array[Bool] = []
+          for i = 0; i < items.length(); i = i + 1 {
+            match items[i] {
+              JBool(b) => bits.push(b)
+              _ =>
+                raise make_error(
+                  Input,
+                  TypeMismatch,
+                  0,
+                  join_path(path, "[\{i}]"),
+                  "expected boolean bit",
+                )
+            }
+          }
+          VBits(bits)
+        }
+        _ =>
+          raise make_error(
+            Input,
+            TypeMismatch,
+            0,
+            path,
+            "expected JSON boolean array for ProgressiveBitlist",
+          )
+      }
   }
 }
 

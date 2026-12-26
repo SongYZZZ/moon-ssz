@@ -1,14 +1,14 @@
 # SongYZZZ/moon-ssz
 
-Pure MoonBit implementation of the Ethereum Consensus Specification **SSZ (Simple Serialize)** binary codec, zero-hash sparse **HashTreeRoot** Merkleization engine, **Generalized-Index (`Gindex`)** single & multi-proof generator/verifier, path-to-Gindex compiler, incremental `MerkleCache`, and **EIP-7495 `StableContainer` / EIP-7916 `ProgressiveList`** draft extensions.
+Pure MoonBit implementation of the Ethereum Consensus Specification **SSZ (Simple Serialize)** binary codec, zero-full-decode **offset-guided partial SSZ slicing**, zero-hash sparse **HashTreeRoot** Merkleization engine, **Generalized-Index (`Gindex`)** single & multi-proof generator/verifier, path-to-Gindex compiler, incremental `MerkleCache`, and **EIP-7495 `StableContainer` / EIP-7916 `ProgressiveList` & `ProgressiveBitlist`** draft extensions.
 
 - **Zero external runtime dependencies**: uses only `moonbitlang/core` (pure MoonBit FIPS 180-4 SHA-256, `UInt128`, `UInt256`, JSON/DSL parser, zero C FFI).
-- **Cross-target parity**: compiles in Debug & Release and passes all **171** named tests identically on `native`, `js`, and `wasm-gc` (`moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`, `--deny-warn`).
+- **Cross-target parity**: compiles in Debug & Release and passes all **174** named tests identically on `native`, `js`, and `wasm-gc` (`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`, `--deny-warn`).
 - **Differential-tested against `ethereum/remerkleable`**: **90/90** cases (72 valid codec + `HashTreeRoot` cases including `limit=0`, chunk boundary neighbors, 128-option `Union`, and sparse `List[uint64, 2^40]`; 6 single/multi-proofs; 12 malformed rejection vectors) verified with 0 mismatches.
 
 ## Environment & Toolchain
 
-- **MoonBit toolchain**: `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`
+- **MoonBit toolchain**: `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`
 - **Supported targets**: `native`, `js` (Node.js >= 20), `wasm-gc` (`moonrun`)
 - **Optional differential test dependency**: Python >= 3.10 with `pip install remerkleable`
 
@@ -72,8 +72,8 @@ let proof = @ssz.prove_by_path(header_ty, header, "state_root")
 | Area | APIs | Highlights |
 | --- | --- | --- |
 | Primitives & Crypto | `sha256`, `sha256_pair`, `zero_hash`, `UInt128`, `UInt256` | FIPS 180-4 SHA-256, 65-level `ZERO_HASHES[0..64]` cache, overflow-checked base-10/hex big-int parsing |
-| Schema & Values | `ssz_bool`, `ssz_uint8..256`, `ssz_vector`, `ssz_list`, `ssz_bitvector`, `ssz_bitlist`, `ssz_container`, `ssz_union`, `ssz_stable_container`, `ssz_progressive_list`, `parse_schema_json` | Ethereum Consensus SSZ basic/composite types + EIP-7495 + EIP-7916 with `Int64`-checked fixed-size validation and JSON/DSL interchange |
-| Canonical Codec | `ssz_encode`, `ssz_decode`, `ssz_decode_with_budget` | Strict offset monotonicity, zero-gap checks, trailing-byte rejection, bool `0x00`/`0x01`, Bitvector unused-bit checks, Bitlist sentinel checks, `SszBudget` DoS guards |
+| Schema & Values | `ssz_bool`, `ssz_uint8..256`, `ssz_vector`, `ssz_list`, `ssz_bitvector`, `ssz_bitlist`, `ssz_container`, `ssz_union`, `ssz_stable_container`, `ssz_progressive_list`, `ssz_progressive_bitlist`, `parse_schema_json` | Ethereum Consensus SSZ basic/composite types + EIP-7495 + EIP-7916 with `Int64`-checked fixed-size validation and JSON/DSL interchange |
+| Canonical Codec & Partial Slicing | `ssz_encode`, `ssz_decode`, `ssz_slice_by_path`, `ssz_decode_by_path` | Strict offset monotonicity, zero-gap checks, trailing-byte rejection, bool `0x00`/`0x01`, Bitvector unused-bit checks, Bitlist sentinel checks, $O(\text{depth})$ offset-table partial slicing without decoding sibling fields |
 | Sparse Merkleization | `hash_tree_root`, `merkleize_chunks`, `merkleize_progressive`, `mix_in_length`, `mix_in_selector`, `mix_in_active_fields`, `get_merkle_node` | Overflow-free chunk ceiling division + $O(n + \log L)$ sparse zero-hash folding handles `List[T, 2^40]` to `2^60+` in microseconds |
 | Proofs & Paths | `concat_generalized_indices`, `get_helper_indices`, `create_single_proof`, `verify_single_proof`, `create_multi_proof`, `verify_multi_proof`, `compile_path`, `prove_by_path`, `prove_paths` | Checked `UInt64` Gindex algebra, minimal deduplicated Multi-Proof helper sets, human-readable paths (`validators[42].effective_balance`, `.__length__`, `.__active_fields__`) |
 | Incremental Cache | `MerkleCache::new`, `update_field`, `root`, `prove_field` | $O(\log N)$ top-level field updates and cached proof extraction |
@@ -82,7 +82,7 @@ let proof = @ssz.prove_by_path(header_ty, header, "state_root")
 
 The bundled CLI (`cmd/main`) runs identically on `native`, `js`, and `wasm-gc` and emits structured JSON on stdout (`exit 0` on success, `exit 1` on error).
 
-Available commands (12): `version`, `help`, `encode`, `decode`, `hash-tree-root`, `gindex`, `prove`, `verify-proof`, `multiproof`, `verify-multiproof`, `inspect`, `bench`.
+Available commands (13): `version`, `help`, `encode`, `decode`, `slice`, `hash-tree-root`, `gindex`, `prove`, `verify-proof`, `multiproof`, `verify-multiproof`, `inspect`, `bench`.
 
 ### Linux / macOS (Bash)
 
@@ -148,7 +148,7 @@ All 10 examples can be executed directly via `moon run examples/<name>`:
 
 ## Standard Target & Scope Boundaries
 
-`SongYZZZ/moon-ssz` targets conformance with the data types, canonical encoding/deserialization rules, Merkleization primitives, and Generalized-Index single/multi-proof algorithms defined in the official Ethereum Consensus **Simple Serialize (`simple-serialize.md`)** and **SSZ Merkle Proofs (`merkle-proofs.md`)** specifications, plus NIST FIPS 180-4 SHA-256 and optional draft extensions EIP-7495 `StableContainer[N]` and EIP-7916 `ProgressiveList[T]`. Clause-level verification status and known draft boundaries are recorded in [docs/CONFORMANCE.md](docs/CONFORMANCE.md). Separate non-SSZ protocol layers (Beacon Chain state-transition execution, libp2p/Snappy networking, BLS12-381 signatures, and KZG polynomial commitments) belong to distinct modules outside SSZ.
+`SongYZZZ/moon-ssz` targets conformance with the data types, canonical encoding/deserialization rules, Merkleization primitives, and Generalized-Index single/multi-proof algorithms defined in the official Ethereum Consensus **Simple Serialize (`simple-serialize.md`)** and **SSZ Merkle Proofs (`merkle-proofs.md`)** specifications, plus NIST FIPS 180-4 SHA-256 and optional draft extensions EIP-7495 `StableContainer[N]` and EIP-7916 `ProgressiveList[T]` / `ProgressiveBitlist`. Clause-level verification status and known draft boundaries are recorded in [docs/CONFORMANCE.md](docs/CONFORMANCE.md). Separate non-SSZ protocol layers (Beacon Chain state-transition execution, libp2p/Snappy networking, BLS12-381 signatures, and KZG polynomial commitments) belong to distinct modules outside SSZ.
 
 ## License
 

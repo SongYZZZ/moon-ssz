@@ -434,6 +434,16 @@ fn validate_value_inner(
         )
       }
     }
+    (ProgressiveBitlist, VBits(bits)) =>
+      if bits.length() > budget.max_list_elements {
+        raise make_error(
+          Budget,
+          BudgetExceeded,
+          0,
+          path,
+          "ProgressiveBitlist length \{bits.length()} exceeds budget max_list_elements \{budget.max_list_elements}",
+        )
+      }
     _ =>
       raise make_error(
         Input,
@@ -522,5 +532,6 @@ fn default_value_inner(ty : SszType) -> SszValue {
       VStableContainer(entries)
     }
     ProgressiveList(_) => VSeq([])
+    ProgressiveBitlist => VBits([])
   }
 }

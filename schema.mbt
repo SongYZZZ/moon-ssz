@@ -25,6 +25,7 @@ pub(all) enum SszType {
   Union(Array[SszType?])
   StableContainer(String, Array[SszField], Int32)
   ProgressiveList(SszType)
+  ProgressiveBitlist
 }
 
 ///|
@@ -125,6 +126,12 @@ pub fn ssz_progressive_list(elem : SszType) -> SszType {
 }
 
 ///|
+/// Construct an EIP-7916 `ProgressiveBitlist` schema.
+pub fn ssz_progressive_bitlist() -> SszType {
+  ProgressiveBitlist
+}
+
+///|
 /// Returns true iff `self` is an SSZ basic type (`Bool` or `UintN`).
 pub fn SszType::is_basic(self : SszType) -> Bool {
   match self {
@@ -154,7 +161,7 @@ pub fn SszType::is_variable_size(self : SszType) -> Bool {
     Bool | Uint8 | Uint16 | Uint32 | Uint64 | Uint128 | Uint256 => false
     ByteVector(_) | Bitvector(_) => false
     ByteList(_) | List(_, _) | Bitlist(_) | Union(_) => true
-    StableContainer(_, _, _) | ProgressiveList(_) => true
+    StableContainer(_, _, _) | ProgressiveList(_) | ProgressiveBitlist => true
     Vector(elem, _) => elem.is_variable_size()
     Container(_, fields) => {
       for f in fields {
@@ -226,7 +233,7 @@ fn fixed_byte_length_i64(ty : SszType) -> Int64? {
       }
     }
     ByteList(_) | List(_, _) | Bitlist(_) | Union(_) => None
-    StableContainer(_, _, _) | ProgressiveList(_) => None
+    StableContainer(_, _, _) | ProgressiveList(_) | ProgressiveBitlist => None
   }
 }
 
@@ -492,6 +499,7 @@ fn validate_schema_inner(
     }
     ProgressiveList(elem) =>
       validate_schema_inner(elem, depth + 1, max_depth, join_path(path, "[]"))
+    ProgressiveBitlist => ()
   }
 }
 
@@ -575,5 +583,6 @@ pub fn SszType::to_string(self : SszType) -> String {
       sb.to_string()
     }
     ProgressiveList(elem) => "ProgressiveList[\{elem.to_string()}]"
+    ProgressiveBitlist => "ProgressiveBitlist"
   }
 }

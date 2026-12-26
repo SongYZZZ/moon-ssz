@@ -342,6 +342,24 @@ fn encode_inner(
       }
       encode_sequence(elem_ty, items, depth, budget, path)
     }
+    (ProgressiveBitlist, VBits(bits)) => {
+      if bits.length() > budget.max_list_elements {
+        raise make_error(
+          Budget,
+          BudgetExceeded,
+          0,
+          path,
+          "ProgressiveBitlist length \{bits.length()} exceeds budget max_list_elements",
+        )
+      }
+      encode_inner(
+        Bitlist(0xffffffffffffffffUL),
+        VBits(bits),
+        depth,
+        budget,
+        path,
+      )
+    }
     _ =>
       raise make_error(
         Encode,
@@ -1143,6 +1161,30 @@ fn decode_inner(
         budget,
         path,
       )
+    ProgressiveBitlist => {
+      let v = decode_inner(
+        Bitlist(0xffffffffffffffffUL),
+        data,
+        base_offset,
+        depth,
+        budget,
+        path,
+      )
+      match v {
+        VBits(bits) =>
+          if bits.length() > budget.max_list_elements {
+            raise make_error(
+              Budget,
+              BudgetExceeded,
+              base_offset,
+              path,
+              "ProgressiveBitlist length \{bits.length()} exceeds budget max_list_elements",
+            )
+          }
+        _ => ()
+      }
+      v
+    }
   }
 }
 

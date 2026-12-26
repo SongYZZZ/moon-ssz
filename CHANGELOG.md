@@ -2,6 +2,13 @@
 
 All notable changes to `SongYZZZ/moon-ssz` are documented in this file.
 
+## [0.2.4] - 2026-12-26
+
+### Added
+- **Offset-guided zero-full-decode partial SSZ slicing (`slice.mbt`)**: added `SszSlice`, `ssz_slice_by_path`, `ssz_slice_by_path_with_budget`, `ssz_decode_by_path`, `ssz_decode_by_path_with_budget`, and CLI `slice <schema-json> <ssz-hex> <path>` (13 CLI commands total) for $O(\text{path\_depth})$ extraction and single-field decoding across nested fixed/variable `Container`, `StableContainer`, `Vector`, `List`, `ProgressiveList`, `ByteVector`, `ByteList`, and `Union` payloads while enforcing full offset-table monotonicity and zero-gap checks.
+- **EIP-7916 `ProgressiveBitlist`**: added `SszType::ProgressiveBitlist` / `ssz_progressive_bitlist()` across schema validation, JSON/DSL (`"progressive_bitlist"`), binary sentinel codec, `merkleize_progressive(pack_bits(bits))` + `mix_in_length`, and `[chunk_idx]` / `.__length__` path proof compilation.
+- **Toolchain & test suite update**: updated `.mbti` interface snapshots for `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`, expanding named tests to **174/174** across `native`, `js`, and `wasm-gc` (`--deny-warn`) alongside **90/90** `ethereum/remerkleable` differential verification.
+
 ## [0.2.3] - 2026-12-20
 
 ### Fixed

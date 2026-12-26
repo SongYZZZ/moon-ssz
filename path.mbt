@@ -171,7 +171,11 @@ pub fn compile_path_with_budget(
       match seg {
         MetaLength =>
           match cur_ty {
-            List(_, _) | ByteList(_) | Bitlist(_) | ProgressiveList(_) => {
+            List(_, _)
+            | ByteList(_)
+            | Bitlist(_)
+            | ProgressiveList(_)
+            | ProgressiveBitlist => {
               gindex = append_gindex(gindex, 3UL, path_str)
               terminal = true
             }
@@ -181,7 +185,7 @@ pub fn compile_path_with_budget(
                 InvalidPath,
                 0,
                 path_str,
-                "__length__ is only valid on List, ByteList, Bitlist, or ProgressiveList",
+                "__length__ is only valid on List, ByteList, Bitlist, ProgressiveList, or ProgressiveBitlist",
               )
           }
         MetaSelector =>
@@ -477,6 +481,26 @@ pub fn compile_path_with_budget(
               } else {
                 cur_ty = elem_ty
               }
+            }
+            ProgressiveBitlist => {
+              // `[idx]` addresses 256-bit chunk `idx` inside ProgressiveBitlist
+              gindex = append_gindex(gindex, 2UL, path_str)
+              let mut remaining = idx
+              let mut cap : UInt64 = 1UL
+              while remaining >= cap {
+                remaining = remaining - cap
+                gindex = append_gindex(gindex, 3UL, path_str)
+                cap = cap << 2
+              }
+              gindex = append_gindex(gindex, 2UL, path_str)
+              let tier_depth = merkle_tree_depth(cap)
+              let rel = match
+                get_generalized_index_from_chunk(tier_depth, remaining) {
+                Ok(r) => r
+                Err(e) => raise e
+              }
+              gindex = append_gindex(gindex, rel, path_str)
+              terminal = true
             }
             _ =>
               raise make_error(
