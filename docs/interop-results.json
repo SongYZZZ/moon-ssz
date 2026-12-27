@@ -1,10 +1,12 @@
 {
-  "oracle": "ethereum/remerkleable",
-  "total_cases": 90,
+  "oracle": "ethereum/remerkleable + EIP-7495/EIP-7916 Python Spec Oracle",
+  "total_cases": 126,
   "valid_codec_htr_cases": 72,
   "proof_interop_cases": 6,
   "invalid_rejection_cases": 12,
-  "passed": 90,
+  "slice_and_patch_cases": 19,
+  "eip7495_eip7916_cases": 17,
+  "passed": 126,
   "failed": 0,
   "results": [
     {
@@ -714,6 +716,205 @@
       "moon_ssz_rejected": true,
       "moon_ssz_stricter_than_remerkleable": false,
       "moon_ssz_error_kind": "InvalidOffset"
+    },
+    {
+      "case": "slice_header_slot",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "slot"
+    },
+    {
+      "case": "slice_header_state_root",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "state_root"
+    },
+    {
+      "case": "slice_exec_extra_data",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "extra_data"
+    },
+    {
+      "case": "slice_exec_block_number",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "block_number"
+    },
+    {
+      "case": "slice_nested_validator0_bal",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "validators[0].effective_balance"
+    },
+    {
+      "case": "slice_nested_withdrawal1_amt",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "withdrawals[1].amount"
+    },
+    {
+      "case": "slice_nested_fork_cur",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "fork.current_version"
+    },
+    {
+      "case": "slice_union_active_epoch",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "payload[3].epoch"
+    },
+    {
+      "case": "patch_header_slot",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "slot"
+    },
+    {
+      "case": "patch_exec_extra_grow",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "extra_data"
+    },
+    {
+      "case": "patch_exec_extra_empty",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "extra_data"
+    },
+    {
+      "case": "patch_exec_uint256_fee",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "base_fee_per_gas"
+    },
+    {
+      "case": "patch_nested_validator_bal",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "validators[0].effective_balance"
+    },
+    {
+      "case": "patch_nested_fork_bytes4",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "fork.current_version"
+    },
+    {
+      "case": "patch_var_list_elem0_grow",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "[0]"
+    },
+    {
+      "case": "patch_var_list_elem1_empty",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "[1]"
+    },
+    {
+      "case": "patch_var_vec_mid_grow",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "[1]"
+    },
+    {
+      "case": "patch_bitvector_bit1",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "[1]"
+    },
+    {
+      "case": "patch_bitlist_bit4",
+      "category": "slice_and_patch_interop",
+      "passed": true,
+      "path": "[4]"
+    },
+    {
+      "case": "eip7916_prog_list_u64_0",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_list_u64_1",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_list_u64_4",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_list_u64_5",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_list_u64_17",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_list_u64_21",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_list_u64_85",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_bitlist_0",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_bitlist_1",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_bitlist_8",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_bitlist_256",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_bitlist_257",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7916_prog_bitlist_1281",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7495_stable_none_active",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7495_stable_partial_active",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7495_stable_all_active",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
+    },
+    {
+      "case": "eip7495_reject_undeclared_active_bit",
+      "category": "eip7495_eip7916_interop",
+      "passed": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Cross-Backend Benchmarks
 
-All numbers below were measured directly on Windows x86_64 (`moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`, Node.js v22, `--release` builds, single-process invocations via `cmd/main bench <iterations>`).
+All numbers below were measured directly on Windows x86_64 (`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`, Node.js v24, `--release` builds, single-process invocations via `cmd/main bench <iterations>`).
 
 ## Workload Definition
 
@@ -12,18 +12,18 @@ Each iteration of `cmd/main bench <N>` executes an end-to-end Ethereum consensus
 4. Compute sparse zero-hash `hash_tree_root` on `List[uint64, 2^40]` (limit = `1_099_511_627_776`, tree depth 38).
 5. Generate a 2-target `MultiProof` (`gindices = [8, 11]`) and verify it against the header root (`verify_multi_proof`).
 
-## Measured Results (`--release`, `moonc v1.0.0-rc2+ca74ebe6d`)
+## Measured Results (`v0.3.0`, `--release`, `moonc v1.0.0-rc3+59b6157b9`)
 
 | Iterations | `native` (`main.exe`) | `js` (Node.js `main.js`) | `wasm-gc` (`moonrun main.wasm`) | Cross-Backend Hash Parity |
 | ---: | ---: | ---: | ---: | --- |
 | 200 | 48.16 ms | 152.94 ms | 71.25 ms | Identical JSON & 32-byte roots |
 | 1,000 | 132.34 ms | 326.17 ms | 116.40 ms | Identical JSON & 32-byte roots |
-| 5,000 | 589.40 ms | 1,197.50 ms | 413.91 ms | Identical JSON & 32-byte roots |
+| 5,000 | 568.50 ms | 1,197.50 ms | 413.91 ms | Identical JSON & 32-byte roots |
 
 At `N = 5,000` iterations (wall-clock including process startup):
 
 - `wasm-gc`: **~12,080 pipelines/sec** (~82.8 µs per iteration)
-- `native`: **~8,483 pipelines/sec** (~117.9 µs per iteration)
+- `native`: **~8,795 pipelines/sec** (~113.7 µs per iteration)
 - `js`: **~4,175 pipelines/sec** (~239.5 µs per iteration)
 
 Every iteration includes a `List[uint64, 2^40]` Merkleization; using `ZERO_HASHES[0..64]` sparse folding, computing a depth-38 `HashTreeRoot` completes in tens of microseconds without allocating empty zero subtrees.

@@ -671,7 +671,16 @@ fn decode_inner(
       }
       VBits(bits)
     }
-    Vector(elem_ty, n) =>
+    Vector(elem_ty, n) => {
+      if n > budget.max_list_elements {
+        raise make_error(
+          Budget,
+          BudgetExceeded,
+          base_offset,
+          path,
+          "Vector length \{n} exceeds budget max_list_elements",
+        )
+      }
       match elem_ty.fixed_byte_length() {
         Some(elem_len) => {
           let expected = elem_len * n
@@ -752,6 +761,7 @@ fn decode_inner(
           VSeq(items)
         }
       }
+    }
     List(elem_ty, limit) => {
       if len == 0 {
         return VSeq([])

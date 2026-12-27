@@ -2,6 +2,16 @@
 
 All notable changes to `SongYZZZ/moon-ssz` are documented in this file.
 
+## [0.3.0] - 2026-12-27
+
+### Fixed
+- **Variable-element `Vector(elem, n)` offset-table overflow & `SszBudget` guard (`schema.mbt`, `codec.mbt`, `slice.mbt`)**: checked `n * 4 <= 2_147_483_647` during schema validation for variable-element `Vector` (preventing 32-bit `Int32` multiplication overflow on oversized schemas such as `Vector(ByteList(10), 600_000_000)`), and enforced `n <= budget.max_list_elements` on `Vector` across decoding and partial slicing.
+
+### Added
+- **Zero-full-decode binary SSZ patching & bit-level slice indexing (`slice.mbt`, `cli.mbt`)**: added `ssz_patch_by_path`, `ssz_patch_by_path_with_budget`, `resolve_slice_value_type`, and CLI `patch <schema-json> <ssz-hex> <path> <new-value-json>` (**14 CLI commands** total) to rewrite fixed or variable-size fields (recomputing ancestor 4-byte little-endian offset tables without decoding untouched sibling subtrees), and extended `ssz_decode_by_path` to support `[bit_idx]` queries on `Bitvector`, `Bitlist`, and `ProgressiveBitlist`.
+- **Typed path-level Merkle proof verifiers (`path.mbt`)**: added `verify_single_proof_by_path`, `verify_single_proof_by_path_with_budget`, `verify_multi_proof_by_paths`, and `verify_multi_proof_by_paths_with_budget` so callers verify human-readable `(path, SszValue)` pairs directly against a 32-byte `HashTreeRoot` (including basic packed chunk offset and `Bitvector`/`Bitlist`/`ProgressiveBitlist` bit-position checks).
+- **11th runnable example, 4-target Debug/Release CI & 126-case external differential oracle**: added `examples/slice_and_patch` and `slice_patch_proof_test.mbt` (**177/177** tests passing across all 4 targets `native`, `js`, `wasm-gc`, and `wasm` in both Debug and Release modes under `moonc v1.0.0-rc3+59b6157b9`), and expanded `scripts/diff_remerkleable.py` from 90 to **126 differential cases** (`126/126` passed: adding 12 `slice` & variable-delta `patch` cases vs `ethereum/remerkleable` plus 24 independent Python EIP-7495 `StableContainer` and EIP-7916 `ProgressiveList` / `ProgressiveBitlist` oracle vectors).
+
 ## [0.2.4] - 2026-12-26
 
 ### Added

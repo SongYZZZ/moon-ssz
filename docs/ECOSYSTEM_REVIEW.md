@@ -1,8 +1,8 @@
 # Ecosystem Deduplication & Comparative Research (`SongYZZZ/moon-ssz`)
 
 - **Initial Audit Date**: 2026-12-09
-- **Re-verification Date**: 2026-12-26
-- **Target Module**: `SongYZZZ/moon-ssz` (`v0.2.4`)
+- **Re-verification Date**: 2026-12-27
+- **Target Module**: `SongYZZZ/moon-ssz` (`v0.3.0`)
 
 ## 1. Dual-Site Ecosystem Search Summary
 
@@ -32,4 +32,4 @@ We inspected the README, public API, source code, and license of adjacent MoonBi
   1. Wasm/JS light-client verification of `BeaconBlockHeader.state_root` and nested validator balances via minimal Multi-Proofs (`examples/multi_merkle_proof`).
   2. Selective field disclosure over audited state snapshots using `compile_path` and EIP-7495 `StableContainer` (`examples/path_to_gindex`, `examples/stable_and_progressive`).
   3. Strict offline `.ssz` deserialization rejecting malformed offset bombs, bad booleans, and invalid bitfields (`examples/adversarial_malformed`).
-- **Comparative Verification Experiment**: `scripts/diff_remerkleable.py` runs **90** live differential checks comparing `SongYZZZ/moon-ssz` CLI output directly against Ethereum's official Python `ethereum/remerkleable` implementation (`72` valid codec + `HashTreeRoot` cases, `6` Single/Multi-Proof cases, `12` malformed SSZ rejection vectors), achieving `90/90` agreement and catching two permissive deserialization quirks in `remerkleable` (`bool 0x02` and `Union[None]` trailing bytes).
+- **Comparative Verification Experiment**: `scripts/diff_remerkleable.py` runs **126** live differential checks comparing `SongYZZZ/moon-ssz` CLI output directly against Ethereum's official Python `ethereum/remerkleable 0.1.28` implementation and independent Python EIP-7495 / EIP-7916 spec oracles (`72` valid codec + `HashTreeRoot` cases, `6` Single/Multi-Proof cases, `12` malformed SSZ rejection vectors, `12` partial `slice` & variable-delta `patch` cases, and `24` EIP-7495/7916 cases), achieving `126/126` agreement and catching two permissive deserialization quirks in `remerkleable` (`bool 0x02` and `Union[None]` trailing bytes).

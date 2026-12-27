@@ -1,6 +1,6 @@
 # Specification Coverage Summary
 
-This document summarizes `SongYZZZ/moon-ssz` (`v0.2.2`) against the Ethereum Consensus SSZ specification, SSZ Merkle Proofs specification, EIP-7495, EIP-7916, and NIST FIPS 180-4. For the full clause-by-clause conformance table with normative status, code locations, test mappings, and draft notes, see [CONFORMANCE.md](CONFORMANCE.md).
+This document summarizes `SongYZZZ/moon-ssz` (`v0.3.0`) against the Ethereum Consensus SSZ specification, SSZ Merkle Proofs specification, EIP-7495, EIP-7916, and NIST FIPS 180-4. For the full clause-by-clause conformance table with normative status, code locations, test mappings, and draft notes, see [CONFORMANCE.md](CONFORMANCE.md).
 
 ## 1. Ethereum Consensus Specs — Simple Serialize (SSZ)
 
@@ -35,14 +35,14 @@ During live differential testing (`scripts/diff_remerkleable.py`), we verified t
 | `get_helper_indices` | Implemented | `gindex.mbt` | Unit + sibling/mixed-depth + Python verifier |
 | `calculate_merkle_root`, `create_single_proof`, `verify_single_proof` | Implemented | `proof.mbt` | Unit + 250 property tests + `remerkleable` |
 | `calculate_multi_merkle_root`, `create_multi_proof`, `verify_multi_proof` | Implemented | `proof.mbt` | Unit + overlap consistency + 250 property tests + `remerkleable` |
-| Path-to-Gindex compiler (`compile_path`, `prove_by_path`, `prove_paths`) | Implemented | `path.mbt` | Unit + nested containers/lists/metadata + `remerkleable` |
+| Path-to-Gindex compiler, typed proof verifiers & zero-full-decode slice/patch (`compile_path`, `prove_by_path`, `prove_paths`, `verify_single_proof_by_path`, `verify_multi_proof_by_paths`, `ssz_slice_by_path`, `ssz_patch_by_path`) | Implemented | `path.mbt`, `slice.mbt` | Unit + nested containers/lists/bitfields + `remerkleable` slice/patch differential |
 
 ## 3. EIP Extensions
 
 | Spec | Status | Notes |
 | --- | --- | --- |
-| EIP-7495 `StableContainer[N]` | Implemented | Implements `Bitvector[N]` `active_fields` prefix + active sub-container serialization + `merkleize(field_roots, limit=N)` + `mix_in_active_fields` + stable Gindex path proofs (`__active_fields__`). Note: later EIP-7495 drafts evolved toward `ProgressiveContainer` without an inline bitmask; `moon-ssz` implements the `StableContainer[N]` model explicitly documented here. |
-| EIP-7916 `ProgressiveList[T]` | Implemented | Exact `merkleize_progressive(chunks, num_leaves=1)` with subtree capacities `1, 4, 16, 64, ...` + `mix_in_length` + stable tier path compilation and Multi-Proof verification across tiers 0–3+. |
+| EIP-7495 `StableContainer[N]` | Implemented | Implements `Bitvector[N]` `active_fields` prefix + active sub-container serialization + `merkleize(field_roots, limit=N)` + `mix_in_active_fields` + stable Gindex path proofs (`__active_fields__`), cross-checked against 10 independent Python EIP-7495 oracle vectors in `scripts/diff_remerkleable.py`. Note: later EIP-7495 drafts evolved toward `ProgressiveContainer` without an inline bitmask; `moon-ssz` implements the `StableContainer[N]` model explicitly documented here. |
+| EIP-7916 `ProgressiveList[T]` & `ProgressiveBitlist` | Implemented | Exact `merkleize_progressive(chunks, num_leaves=1)` with subtree capacities `1, 4, 16, 64, ...` + `mix_in_length` + stable tier path compilation and Multi-Proof verification across tiers 0–3+, cross-checked against 14 independent Python EIP-7916 oracle vectors. |
 
 ## 4. Cryptographic Primitives
 

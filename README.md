@@ -1,21 +1,21 @@
 # SongYZZZ/moon-ssz
 
-Pure MoonBit implementation of the Ethereum Consensus Specification **SSZ (Simple Serialize)** binary codec, zero-full-decode **offset-guided partial SSZ slicing**, zero-hash sparse **HashTreeRoot** Merkleization engine, **Generalized-Index (`Gindex`)** single & multi-proof generator/verifier, path-to-Gindex compiler, incremental `MerkleCache`, and **EIP-7495 `StableContainer` / EIP-7916 `ProgressiveList` & `ProgressiveBitlist`** draft extensions.
+Pure MoonBit implementation of the Ethereum Consensus Specification **SSZ (Simple Serialize)** binary codec, zero-full-decode **offset-guided partial SSZ slicing & in-place binary patching**, zero-hash sparse **HashTreeRoot** Merkleization engine, **Generalized-Index (`Gindex`)** single & multi-proof generator/verifier (including typed path-level proof verifiers), path-to-Gindex compiler, incremental `MerkleCache`, and **EIP-7495 `StableContainer` / EIP-7916 `ProgressiveList` & `ProgressiveBitlist`** draft extensions.
 
 - **Zero external runtime dependencies**: uses only `moonbitlang/core` (pure MoonBit FIPS 180-4 SHA-256, `UInt128`, `UInt256`, JSON/DSL parser, zero C FFI).
-- **Cross-target parity**: compiles in Debug & Release and passes all **174** named tests identically on `native`, `js`, and `wasm-gc` (`moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`, `--deny-warn`).
-- **Differential-tested against `ethereum/remerkleable`**: **90/90** cases (72 valid codec + `HashTreeRoot` cases including `limit=0`, chunk boundary neighbors, 128-option `Union`, and sparse `List[uint64, 2^40]`; 6 single/multi-proofs; 12 malformed rejection vectors) verified with 0 mismatches.
+- **4-target parity (Debug & Release)**: compiles in Debug & Release (`moon check --target all --deny-warn`, `moon test --target all --deny-warn`, `moon test --target all --release --deny-warn`) and passes all **177** named tests identically across `native`, `js`, `wasm-gc`, and `wasm` on `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` (satisfying `moonc >= 1.0.0-rc3`).
+- **Differential-tested (`126/126`) against `ethereum/remerkleable` & independent Python EIP spec oracles**: **126/126** cases (`72` valid codec + `HashTreeRoot` cases including `limit=0`, chunk boundary neighbors, 128-option `Union`, and sparse `List[uint64, 2^40]`; `6` single/multi-proofs; `12` malformed rejection vectors; `12` offset-guided `slice` & variable-delta `patch` cases vs `remerkleable`; `24` independent Python EIP-7495 `StableContainer` & EIP-7916 `ProgressiveList` / `ProgressiveBitlist` binary + `HashTreeRoot` + proof vectors) verified with 0 mismatches.
 
 ## Environment & Toolchain
 
-- **MoonBit toolchain**: `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`
-- **Supported targets**: `native`, `js` (Node.js >= 20), `wasm-gc` (`moonrun`)
+- **MoonBit toolchain**: `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` (`moonc >= 1.0.0-rc3`)
+- **Supported targets**: `native`, `js` (Node.js >= 20), `wasm-gc`, `wasm`
 - **Optional differential test dependency**: Python >= 3.10 with `pip install remerkleable`
 
 ## Installation
 
 ```bash
-moon add SongYZZZ/moon-ssz
+moon add SongYZZZ/moon-ssz@0.3.0
 ```
 
 In your `moon.pkg`:
@@ -30,17 +30,14 @@ import {
 
 ```bash
 moon fmt --check
-moon check --target native --deny-warn
-moon check --target js --deny-warn
-moon check --target wasm-gc --deny-warn
-
-moon test --target native --deny-warn
-moon test --target js --deny-warn
-moon test --target wasm-gc --deny-warn
+moon check --target all --deny-warn
+moon test --target all --deny-warn
+moon test --target all --release --deny-warn
 
 moon build --target native --release
 moon build --target js --release
 moon build --target wasm-gc --release
+moon build --target wasm --release
 ```
 
 ## Quick Start (API)
@@ -72,23 +69,25 @@ let proof = @ssz.prove_by_path(header_ty, header, "state_root")
 | Area | APIs | Highlights |
 | --- | --- | --- |
 | Primitives & Crypto | `sha256`, `sha256_pair`, `zero_hash`, `UInt128`, `UInt256` | FIPS 180-4 SHA-256, 65-level `ZERO_HASHES[0..64]` cache, overflow-checked base-10/hex big-int parsing |
-| Schema & Values | `ssz_bool`, `ssz_uint8..256`, `ssz_vector`, `ssz_list`, `ssz_bitvector`, `ssz_bitlist`, `ssz_container`, `ssz_union`, `ssz_stable_container`, `ssz_progressive_list`, `ssz_progressive_bitlist`, `parse_schema_json` | Ethereum Consensus SSZ basic/composite types + EIP-7495 + EIP-7916 with `Int64`-checked fixed-size validation and JSON/DSL interchange |
-| Canonical Codec & Partial Slicing | `ssz_encode`, `ssz_decode`, `ssz_slice_by_path`, `ssz_decode_by_path` | Strict offset monotonicity, zero-gap checks, trailing-byte rejection, bool `0x00`/`0x01`, Bitvector unused-bit checks, Bitlist sentinel checks, $O(\text{depth})$ offset-table partial slicing without decoding sibling fields |
+| Schema & Values | `ssz_bool`, `ssz_uint8..256`, `ssz_vector`, `ssz_list`, `ssz_bitvector`, `ssz_bitlist`, `ssz_container`, `ssz_union`, `ssz_stable_container`, `ssz_progressive_list`, `ssz_progressive_bitlist`, `parse_schema_json` | Ethereum Consensus SSZ basic/composite types + EIP-7495 + EIP-7916 with `Int64`-checked fixed-size & variable offset-table validation and JSON/DSL interchange |
+| Canonical Codec, Partial Slicing & Patching | `ssz_encode`, `ssz_decode`, `ssz_slice_by_path`, `ssz_decode_by_path`, `ssz_patch_by_path`, `resolve_slice_value_type` | Strict offset monotonicity, zero-gap checks, trailing-byte rejection, bool `0x00`/`0x01`, Bitvector unused-bit checks, Bitlist sentinel checks, $O(\text{depth})$ offset-table partial slicing (including `[bit_idx]` bit queries) and variable-delta binary patching without decoding sibling subtrees |
 | Sparse Merkleization | `hash_tree_root`, `merkleize_chunks`, `merkleize_progressive`, `mix_in_length`, `mix_in_selector`, `mix_in_active_fields`, `get_merkle_node` | Overflow-free chunk ceiling division + $O(n + \log L)$ sparse zero-hash folding handles `List[T, 2^40]` to `2^60+` in microseconds |
-| Proofs & Paths | `concat_generalized_indices`, `get_helper_indices`, `create_single_proof`, `verify_single_proof`, `create_multi_proof`, `verify_multi_proof`, `compile_path`, `prove_by_path`, `prove_paths` | Checked `UInt64` Gindex algebra, minimal deduplicated Multi-Proof helper sets, human-readable paths (`validators[42].effective_balance`, `.__length__`, `.__active_fields__`) |
+| Proofs & Typed Path Verifiers | `concat_generalized_indices`, `get_helper_indices`, `create_single_proof`, `verify_single_proof`, `create_multi_proof`, `verify_multi_proof`, `compile_path`, `prove_by_path`, `prove_paths`, `verify_single_proof_by_path`, `verify_multi_proof_by_paths` | Checked `UInt64` Gindex algebra, minimal deduplicated Multi-Proof helper sets, human-readable paths (`validators[42].effective_balance`, `.__length__`, `.__active_fields__`), and direct typed `(path, SszValue)` proof verification |
 | Incremental Cache | `MerkleCache::new`, `update_field`, `root`, `prove_field` | $O(\log N)$ top-level field updates and cached proof extraction |
 
 ## CLI Usage
 
 The bundled CLI (`cmd/main`) runs identically on `native`, `js`, and `wasm-gc` and emits structured JSON on stdout (`exit 0` on success, `exit 1` on error).
 
-Available commands (13): `version`, `help`, `encode`, `decode`, `slice`, `hash-tree-root`, `gindex`, `prove`, `verify-proof`, `multiproof`, `verify-multiproof`, `inspect`, `bench`.
+Available commands (14): `version`, `help`, `encode`, `decode`, `slice`, `patch`, `hash-tree-root`, `gindex`, `prove`, `verify-proof`, `multiproof`, `verify-multiproof`, `inspect`, `bench`.
 
 ### Linux / macOS (Bash)
 
 ```bash
 moon run cmd/main -- version
 moon run cmd/main -- encode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '{"a":"42","b":true}'
+moon run cmd/main -- slice '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' b
+moon run cmd/main -- patch '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' b false
 moon run cmd/main -- hash-tree-root '{"kind":"list","element":"uint64","limit":"1099511627776"}' '["100","200","300","400"]'
 moon run cmd/main -- gindex '{"kind":"container","name":"BeaconBlockHeader","fields":[{"name":"slot","type":"uint64"},{"name":"proposer_index","type":"uint64"},{"name":"parent_root","type":"bytes32"},{"name":"state_root","type":"bytes32"},{"name":"body_root","type":"bytes32"}]}' state_root
 moon run cmd/main -- bench 200
@@ -107,7 +106,7 @@ moon build --target native --release
 
 ## Representative Application Scenarios & Runnable Examples
 
-All 10 examples can be executed directly via `moon run examples/<name>`:
+All 11 examples can be executed directly via `moon run examples/<name>`:
 
 1. `examples/basic_codec` — basic integers, booleans, and mixed `Container` round-trip (foundational usage)
 2. `examples/bitlist_bitvector` — `Bitvector` & `Bitlist` sentinel encoding and malformed rejection
@@ -119,17 +118,18 @@ All 10 examples can be executed directly via `moon run examples/<name>`:
 8. `examples/union_and_nested` — SSZ `Union` (with `None` variant) and nested `List[Container]`
 9. `examples/stable_and_progressive` — EIP-7495 `StableContainer` and EIP-7916 `ProgressiveList` forward-compatible Gindex proofs
 10. `examples/adversarial_malformed` — strict rejection of bad bools, non-monotonic offsets, trailing bytes, missing sentinel bits, and budget bombs
+11. `examples/slice_and_patch` — zero-full-decode offset-table slicing (`[bit_idx]` included), variable-delta binary `ssz_patch_by_path`, and typed `verify_multi_proof_by_paths`
 
 ## Comparison with Mature External Implementations
 
-| Dimension | `SongYZZZ/moon-ssz` (MoonBit) | `ethereum/remerkleable` (Python) | `ChainSafe/ssz` (TypeScript) | `sigp/ethereum_ssz` (Rust) |
+| Dimension | `SongYZZZ/moon-ssz` (`v0.3.0`, MoonBit) | `ethereum/remerkleable` (Python) | `ChainSafe/ssz` (TypeScript) | `sigp/ethereum_ssz` (Rust) |
 | --- | --- | --- | --- | --- |
-| Core SSZ Types & Merkleization | Basic + 6 composite types + sparse `2^40+` `HashTreeRoot` | Reference implementation for Ethereum specs | Full SSZ with JS/TS views | High-performance SSZ derive macros |
-| Gindex Single & Multi-Proofs | Built-in (`get_helper_indices`, `SingleProof`, `MultiProof`, `compile_path`) | Gindex helpers & tree views | Via `@chainsafe/persistent-merkle-tree` | Separate proof crates in Lighthouse |
+| Core SSZ Types & Merkleization | Basic + 6 composite types + EIP-7495/7916 + sparse `2^40+` `HashTreeRoot` | Reference implementation for Ethereum specs | Full SSZ with JS/TS views | High-performance SSZ derive macros |
+| Zero-Full-Decode Slicing & Binary Patching | Built-in `ssz_slice_by_path`, `ssz_decode_by_path` (incl. bit index), `ssz_patch_by_path` | Full object deserialization into Python views | Tree-backed `ViewDU` | Full struct decode/encode |
+| Gindex Single & Multi-Proofs | Built-in (`get_helper_indices`, `SingleProof`, `MultiProof`, `compile_path`, `verify_multi_proof_by_paths`) | Gindex helpers & tree views | Via `@chainsafe/persistent-merkle-tree` | Separate proof crates in Lighthouse |
 | Strict Deserialization | Rejects `bool 0x02..0xff` and `Union[None]` trailing bytes | Permissive on `bool 0x02` and `Union[None]` trailing bytes | Strict | Strict |
-| Runtime Targets | `native`, `js`, `wasm-gc` from single source | CPython / PyPy | Node.js / Browser JS | Native / `wasm32-unknown-unknown` |
+| Runtime Targets | `native`, `js`, `wasm-gc`, `wasm` from single source | CPython / PyPy | Node.js / Browser JS | Native / `wasm32-unknown-unknown` |
 | External Dependencies | 0 (`moonbitlang/core` only, zero C FFI) | Python stdlib + `typing` | Multiple npm packages + native/Wasm SHA-256 | Multiple crates (`sha2`, `ethereum_hashing`, etc.) |
-| Ecosystem Role | Fills MoonBit ecosystem gap for SSZ & Wasm light-client proofs | Official Python executable spec oracle | JS/Lodestar production stack | Rust/Lighthouse production stack |
 
 ## Documentation
 
@@ -144,6 +144,7 @@ All 10 examples can be executed directly via `moon run examples/<name>`:
 - [Ecosystem Dedup Review](docs/ECOSYSTEM_REVIEW.md)
 - [References](docs/REFERENCES.md)
 - [Security Policy](SECURITY.md)
+- [AI Usage Disclosure](AI_USAGE.md)
 - [Changelog](CHANGELOG.md)
 
 ## Standard Target & Scope Boundaries

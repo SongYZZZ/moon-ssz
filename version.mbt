@@ -1,5 +1,5 @@
 ///|
 /// Single source of truth for the `SongYZZZ/moon-ssz` library version.
 pub fn library_version() -> String {
-  "0.2.4"
+  "0.3.0"
 }

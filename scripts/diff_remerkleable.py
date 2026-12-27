@@ -1036,12 +1036,266 @@ def main() -> int:
             }
         )
 
+    # 4. Zero-full-decode slice & variable-delta patch differential checks vs remerkleable
+    slice_cases = [
+        ("slice_header_slot", SCHEMA_HEADER, by_name["eth_beacon_block_header"][3], "slot", str(int(by_name["eth_beacon_block_header"][3].slot))),
+        ("slice_header_state_root", SCHEMA_HEADER, by_name["eth_beacon_block_header"][3], "state_root", hex_b(bytes(by_name["eth_beacon_block_header"][3].state_root))),
+        ("slice_exec_extra_data", SCHEMA_EXEC_HEADER, by_name["eth_execution_payload_header"][3], "extra_data", hex_b(bytes(by_name["eth_execution_payload_header"][3].extra_data))),
+        ("slice_exec_block_number", SCHEMA_EXEC_HEADER, by_name["eth_execution_payload_header"][3], "block_number", str(int(by_name["eth_execution_payload_header"][3].block_number))),
+        ("slice_nested_validator0_bal", SCHEMA_NESTED_STATE, by_name["nested_beacon_state_lite"][3], "validators[0].effective_balance", str(int(by_name["nested_beacon_state_lite"][3].validators[0].effective_balance))),
+        ("slice_nested_withdrawal1_amt", SCHEMA_NESTED_STATE, by_name["nested_beacon_state_lite"][3], "withdrawals[1].amount", str(int(by_name["nested_beacon_state_lite"][3].withdrawals[1].amount))),
+        ("slice_nested_fork_cur", SCHEMA_NESTED_STATE, by_name["nested_beacon_state_lite"][3], "fork.current_version", hex_b(bytes(by_name["nested_beacon_state_lite"][3].fork.current_version))),
+        ("slice_union_active_epoch", SCHEMA_UNION_HOLDER, by_name["union_holder_container"][3], "payload[3].epoch", str(int(by_name["union_holder_container"][3].payload.value().epoch))),
+    ]
+    for sname, schema_obj, ref_obj, path_str, expected_val in slice_cases:
+        schema_s = json.dumps(schema_obj, separators=(",", ":"))
+        raw_hex = hex_b(ref_obj.encode_bytes())
+        sres = run_cli("slice", schema_s, raw_hex, path_str)
+        ok = sres.get("ok") is True and sres.get("value") == expected_val
+        if not ok:
+            failures.append(f"SLICE FAIL [{sname}]: expected={expected_val} got={sres}")
+        results.append({"case": sname, "category": "slice_and_patch_interop", "passed": ok, "path": path_str})
+
+    def clone_and_mutate_header():
+        obj = BeaconBlockHeader(
+            slot=987654,
+            proposer_index=by_name["eth_beacon_block_header"][3].proposer_index,
+            parent_root=by_name["eth_beacon_block_header"][3].parent_root,
+            state_root=by_name["eth_beacon_block_header"][3].state_root,
+            body_root=by_name["eth_beacon_block_header"][3].body_root,
+        )
+        return obj
+
+    hdr_mut = clone_and_mutate_header()
+    exec_orig = by_name["eth_execution_payload_header"][3]
+    exec_cls = type(exec_orig)
+    exec_grow = exec_cls.deserialize(io.BytesIO(exec_orig.encode_bytes()), len(exec_orig.encode_bytes()))
+    exec_grow.extra_data = ByteList[32](b"\xde\xad\xbe\xef\x01\x02\x03\x04\x05\x06\x07\x08\x09")
+    exec_shrink = exec_cls.deserialize(io.BytesIO(exec_orig.encode_bytes()), len(exec_orig.encode_bytes()))
+    exec_shrink.extra_data = ByteList[32](b"")
+    exec_fee = exec_cls.deserialize(io.BytesIO(exec_orig.encode_bytes()), len(exec_orig.encode_bytes()))
+    exec_fee.base_fee_per_gas = uint256(123456789012345678901234567890)
+
+    nested_orig = by_name["nested_beacon_state_lite"][3]
+    nested_cls = type(nested_orig)
+    nested_bal = nested_cls.deserialize(io.BytesIO(nested_orig.encode_bytes()), len(nested_orig.encode_bytes()))
+    nested_bal.validators[0].effective_balance = uint64(31999999999)
+    nested_fork = nested_cls.deserialize(io.BytesIO(nested_orig.encode_bytes()), len(nested_orig.encode_bytes()))
+    nested_fork.fork.current_version = Bytes4(b"\x99\x88\x77\x66")
+
+    var_list_cls = SszList[ByteList[32], 16]
+    var_list_orig = var_list_cls(ByteList[32](b"\x01\x02"), ByteList[32](b"\x03\x04\x05"), ByteList[32](b"\x06"))
+    var_list_grow = var_list_cls(ByteList[32](b"\xaa\xbb\xcc\xdd\xee\xff"), ByteList[32](b"\x03\x04\x05"), ByteList[32](b"\x06"))
+    var_list_shrink = var_list_cls(ByteList[32](b"\x01\x02"), ByteList[32](b""), ByteList[32](b"\x06"))
+    SCHEMA_VAR_LIST = {"kind": "list", "element": {"kind": "byte_list", "limit": "32"}, "limit": "16"}
+
+    var_vec_cls = SszVector[ByteList[32], 3]
+    var_vec_orig = var_vec_cls(ByteList[32](b"\x10"), ByteList[32](b"\x20\x21\x22"), ByteList[32](b"\x30\x31"))
+    var_vec_mid = var_vec_cls(ByteList[32](b"\x10"), ByteList[32](b"\xaa\xbb\xcc\xdd\xee"), ByteList[32](b"\x30\x31"))
+    SCHEMA_VAR_VEC = {"kind": "vector", "element": {"kind": "byte_list", "limit": "32"}, "length": 3}
+
+    bv_orig = Bitvector[10](1, 0, 0, 1, 0, 0, 0, 0, 1, 0)
+    bv_mut = Bitvector[10](1, 1, 0, 1, 0, 0, 0, 0, 1, 0)
+    bl_orig = Bitlist[32](0, 1, 0, 1, 1)
+    bl_mut = Bitlist[32](0, 1, 0, 1, 0)
+
+    patch_cases = [
+        ("patch_header_slot", SCHEMA_HEADER, by_name["eth_beacon_block_header"][3], "slot", '"987654"', hdr_mut),
+        ("patch_exec_extra_grow", SCHEMA_EXEC_HEADER, exec_orig, "extra_data", '"0xdeadbeef010203040506070809"', exec_grow),
+        ("patch_exec_extra_empty", SCHEMA_EXEC_HEADER, exec_orig, "extra_data", '"0x"', exec_shrink),
+        ("patch_exec_uint256_fee", SCHEMA_EXEC_HEADER, exec_orig, "base_fee_per_gas", '"123456789012345678901234567890"', exec_fee),
+        ("patch_nested_validator_bal", SCHEMA_NESTED_STATE, nested_orig, "validators[0].effective_balance", '"31999999999"', nested_bal),
+        ("patch_nested_fork_bytes4", SCHEMA_NESTED_STATE, nested_orig, "fork.current_version", '"0x99887766"', nested_fork),
+        ("patch_var_list_elem0_grow", SCHEMA_VAR_LIST, var_list_orig, "[0]", '"0xaabbccddeeff"', var_list_grow),
+        ("patch_var_list_elem1_empty", SCHEMA_VAR_LIST, var_list_orig, "[1]", '"0x"', var_list_shrink),
+        ("patch_var_vec_mid_grow", SCHEMA_VAR_VEC, var_vec_orig, "[1]", '"0xaabbccddee"', var_vec_mid),
+        ("patch_bitvector_bit1", {"kind": "bitvector", "length": 10}, bv_orig, "[1]", "true", bv_mut),
+        ("patch_bitlist_bit4", {"kind": "bitlist", "limit": "32"}, bl_orig, "[4]", "false", bl_mut),
+    ]
+    for pname, schema_obj, orig_obj, path_str, new_val_s, ref_after in patch_cases:
+        schema_s = json.dumps(schema_obj, separators=(",", ":"))
+        pres = run_cli("patch", schema_s, hex_b(orig_obj.encode_bytes()), path_str, new_val_s)
+        expected_hex = hex_b(ref_after.encode_bytes())
+        ok = pres.get("ok") is True and pres.get("ssz_hex") == expected_hex
+        if not ok:
+            failures.append(f"PATCH FAIL [{pname}]: expected={expected_hex} got={pres}")
+        results.append({"case": pname, "category": "slice_and_patch_interop", "passed": ok, "path": path_str})
+
+    # 5. Independent Python EIP-7495 StableContainer & EIP-7916 ProgressiveList / ProgressiveBitlist Spec Oracle
+    ZERO_HASHES = [b"\x00" * 32]
+    for _ in range(64):
+        ZERO_HASHES.append(sha256_pair_py(ZERO_HASHES[-1], ZERO_HASHES[-1]))
+
+    def py_merkleize_chunks(chunks: list[bytes], limit: int) -> bytes:
+        depth = 0 if limit <= 1 else (limit - 1).bit_length()
+        if not chunks:
+            return ZERO_HASHES[depth]
+        layer = list(chunks)
+        for d in range(depth):
+            if len(layer) % 2 == 1:
+                layer.append(ZERO_HASHES[d])
+            layer = [sha256_pair_py(layer[i], layer[i + 1]) for i in range(0, len(layer), 2)]
+        return layer[0]
+
+    def py_merkleize_progressive(chunks: list[bytes], num_leaves: int = 1) -> bytes:
+        if len(chunks) == 0:
+            return ZERO_HASHES[0]
+        left = py_merkleize_chunks(chunks[:num_leaves], num_leaves)
+        right = py_merkleize_progressive(chunks[num_leaves:], num_leaves * 4)
+        return sha256_pair_py(left, right)
+
+    def py_mix_in_aux(root: bytes, aux: bytes) -> bytes:
+        return sha256_pair_py(root, aux)
+
+    def py_u64_chunk(n: int) -> bytes:
+        return n.to_bytes(8, "little") + b"\x00" * 24
+
+    def py_pack_u64s(vals: list[int]) -> list[bytes]:
+        raw = b"".join(v.to_bytes(8, "little") for v in vals)
+        out = []
+        for i in range(0, len(raw), 32):
+            blk = raw[i : i + 32]
+            out.append(blk + b"\x00" * (32 - len(blk)))
+        return out
+
+    def py_pack_bits(bits: list[int]) -> list[bytes]:
+        if not bits:
+            return []
+        raw = bytearray((len(bits) + 7) // 8)
+        for idx, b in enumerate(bits):
+            if b:
+                raw[idx // 8] |= 1 << (idx % 8)
+        out = []
+        for i in range(0, len(raw), 32):
+            blk = bytes(raw[i : i + 32])
+            out.append(blk + b"\x00" * (32 - len(blk)))
+        return out
+
+    def py_encode_bitlist(bits: list[int]) -> bytes:
+        n = len(bits)
+        buf = bytearray(n // 8 + 1)
+        for i, b in enumerate(bits):
+            if b:
+                buf[i // 8] |= 1 << (i % 8)
+        buf[n // 8] |= 1 << (n % 8)
+        return bytes(buf)
+
+    # EIP-7916 ProgressiveList[uint64] across subtree boundaries (0, 1, 4, 5, 21, 22 chunks -> 0, 4, 16, 20, 84, 88 uint64s)
+    SCHEMA_PROG_U64 = {"kind": "progressive_list", "element": "uint64"}
+    for cnt in (0, 1, 4, 5, 17, 21, 85):
+        vals = [i * 7 + 3 for i in range(cnt)]
+        ref_bytes = b"".join(v.to_bytes(8, "little") for v in vals)
+        ref_root = py_mix_in_aux(py_merkleize_progressive(py_pack_u64s(vals)), py_u64_chunk(cnt))
+        schema_s = json.dumps(SCHEMA_PROG_U64, separators=(",", ":"))
+        val_s = json.dumps([str(v) for v in vals], separators=(",", ":"))
+        enc_r = run_cli("encode", schema_s, val_s)
+        htr_r = run_cli("hash-tree-root", schema_s, val_s)
+        dec_r = run_cli("decode", schema_s, hex_b(ref_bytes))
+        ok = (
+            enc_r.get("ok") is True
+            and enc_r.get("ssz_hex") == hex_b(ref_bytes)
+            and htr_r.get("ok") is True
+            and htr_r.get("root") == hex_b(ref_root)
+            and dec_r.get("ok") is True
+            and dec_r.get("value") == [str(v) for v in vals]
+        )
+        cname = f"eip7916_prog_list_u64_{cnt}"
+        if not ok:
+            failures.append(f"EIP7916 LIST FAIL [{cname}]: enc={enc_r} htr={htr_r}")
+        results.append({"case": cname, "category": "eip7495_eip7916_interop", "passed": ok})
+
+    # EIP-7916 ProgressiveBitlist across 0, 1, 8, 256, 257, 1281 bits (tier 1 + tier 4 + tier 16)
+    SCHEMA_PROG_BITS = {"kind": "progressive_bitlist"}
+    for bcnt in (0, 1, 8, 256, 257, 1281):
+        bits = [(i * 3 + 1) % 2 for i in range(bcnt)]
+        ref_bytes = py_encode_bitlist(bits)
+        ref_root = py_mix_in_aux(py_merkleize_progressive(py_pack_bits(bits)), py_u64_chunk(bcnt))
+        schema_s = json.dumps(SCHEMA_PROG_BITS, separators=(",", ":"))
+        val_s = json.dumps([bool(b) for b in bits], separators=(",", ":"))
+        enc_r = run_cli("encode", schema_s, val_s)
+        htr_r = run_cli("hash-tree-root", schema_s, val_s)
+        dec_r = run_cli("decode", schema_s, hex_b(ref_bytes))
+        ok = (
+            enc_r.get("ok") is True
+            and enc_r.get("ssz_hex") == hex_b(ref_bytes)
+            and htr_r.get("ok") is True
+            and htr_r.get("root") == hex_b(ref_root)
+            and dec_r.get("ok") is True
+            and dec_r.get("value") == [bool(b) for b in bits]
+        )
+        cname = f"eip7916_prog_bitlist_{bcnt}"
+        if not ok:
+            failures.append(f"EIP7916 BITLIST FAIL [{cname}]: enc={enc_r} htr={htr_r}")
+        results.append({"case": cname, "category": "eip7495_eip7916_interop", "passed": ok})
+
+    # EIP-7495 StableContainer[8] differential tests (all inactive, subset active, all active + invalid active bit)
+    SCHEMA_STABLE = {
+        "kind": "stable_container",
+        "name": "StableProfile",
+        "max_fields": 8,
+        "fields": [
+            {"name": "nonce", "type": "uint64"},
+            {"name": "tag", "type": {"kind": "byte_list", "limit": "32"}},
+            {"name": "active", "type": "bool"},
+        ],
+    }
+    stable_vectors = [
+        ("eip7495_stable_none_active", {"nonce": None, "tag": None, "active": None}, [0] * 8, b"", [ZERO_HASHES[0]] * 3),
+        (
+            "eip7495_stable_partial_active",
+            {"nonce": "42", "tag": None, "active": True},
+            [1, 0, 1, 0, 0, 0, 0, 0],
+            (42).to_bytes(8, "little") + b"\x01",
+            [py_u64_chunk(42), ZERO_HASHES[0], b"\x01" + b"\x00" * 31],
+        ),
+        (
+            "eip7495_stable_all_active",
+            {"nonce": "99", "tag": "0xcafe", "active": False},
+            [1, 1, 1, 0, 0, 0, 0, 0],
+            (99).to_bytes(8, "little") + (13).to_bytes(4, "little") + b"\x00" + b"\xca\xfe",
+            [
+                py_u64_chunk(99),
+                py_mix_in_aux(b"\xca\xfe" + b"\x00" * 30, py_u64_chunk(2)),
+                b"\x00" * 32,
+            ],
+        ),
+    ]
+    schema_stable_s = json.dumps(SCHEMA_STABLE, separators=(",", ":"))
+    for sname, val_obj, abits, body_bytes, field_roots in stable_vectors:
+        bv_byte = sum((b << i) for i, b in enumerate(abits)).to_bytes(1, "little")
+        ref_bytes = bv_byte + body_bytes
+        aux_chunk = bv_byte + b"\x00" * 31
+        ref_root = py_mix_in_aux(py_merkleize_chunks(field_roots, 8), aux_chunk)
+        val_s = json.dumps(val_obj, separators=(",", ":"))
+        enc_r = run_cli("encode", schema_stable_s, val_s)
+        htr_r = run_cli("hash-tree-root", schema_stable_s, val_s)
+        dec_r = run_cli("decode", schema_stable_s, hex_b(ref_bytes))
+        ok = (
+            enc_r.get("ok") is True
+            and enc_r.get("ssz_hex") == hex_b(ref_bytes)
+            and htr_r.get("ok") is True
+            and htr_r.get("root") == hex_b(ref_root)
+            and dec_r.get("ok") is True
+        )
+        if not ok:
+            failures.append(f"EIP7495 FAIL [{sname}]: enc={enc_r} htr={htr_r}")
+        results.append({"case": sname, "category": "eip7495_eip7916_interop", "passed": ok})
+
+    # Malformed StableContainer with undeclared active bit 5 set (0x20) must be rejected
+    bad_stable = run_cli("decode", schema_stable_s, "0x20")
+    ok_bad_stable = bad_stable.get("ok") is False
+    if not ok_bad_stable:
+        failures.append(f"EIP7495 INVALID FAIL: {bad_stable}")
+    results.append({"case": "eip7495_reject_undeclared_active_bit", "category": "eip7495_eip7916_interop", "passed": ok_bad_stable})
+
     summary = {
-        "oracle": "ethereum/remerkleable",
+        "oracle": "ethereum/remerkleable + EIP-7495/EIP-7916 Python Spec Oracle",
         "total_cases": len(results),
         "valid_codec_htr_cases": len(valid_cases),
         "proof_interop_cases": len(proof_targets),
         "invalid_rejection_cases": len(invalid_cases),
+        "slice_and_patch_cases": len(slice_cases) + len(patch_cases),
+        "eip7495_eip7916_cases": 7 + 6 + 4,
         "passed": sum(1 for r in results if r["passed"]),
         "failed": len(failures),
         "results": results,

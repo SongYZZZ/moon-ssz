@@ -46,12 +46,9 @@ function Run-Check {
 
 try {
     Run-Check "moon fmt --check" @("fmt", "--check")
-    Run-Check "moon check native --deny-warn" @("check", "--target", "native", "--deny-warn")
-    Run-Check "moon check js --deny-warn" @("check", "--target", "js", "--deny-warn")
-    Run-Check "moon check wasm-gc --deny-warn" @("check", "--target", "wasm-gc", "--deny-warn")
-    Run-Check "moon test native --deny-warn" @("test", "--target", "native", "--deny-warn")
-    Run-Check "moon test js --deny-warn" @("test", "--target", "js", "--deny-warn")
-    Run-Check "moon test wasm-gc --deny-warn" @("test", "--target", "wasm-gc", "--deny-warn")
+    Run-Check "moon check --target all --deny-warn" @("check", "--target", "all", "--deny-warn")
+    Run-Check "moon test --target all --deny-warn" @("test", "--target", "all", "--deny-warn")
+    Run-Check "moon test --target all --release --deny-warn" @("test", "--target", "all", "--release", "--deny-warn")
     Run-Check "moon build" @("build")
     Run-Check "moon info" @("info")
 
@@ -70,7 +67,8 @@ try {
         "path_to_gindex",
         "union_and_nested",
         "stable_and_progressive",
-        "adversarial_malformed"
+        "adversarial_malformed",
+        "slice_and_patch"
     )
     foreach ($ex in $Examples) {
         Run-Check "example $ex" @("run", "examples/$ex")

@@ -10,8 +10,8 @@
 | 代码仓库 | `https://github.com/SongYZZZ/moon-ssz` |
 | 开源协议 | `Apache-2.0`（根目录 `LICENSE` 完整无删减采用官方标准文本，附 `NOTICE`） |
 | 开发语言 | 纯 MoonBit（仅依赖 `moonbitlang/core`，零外部第三方依赖、零 C FFI） |
-| 工具链版本 | `moonc v1.0.0-rc2+ca74ebe6d`（支持 `native`、`js`、`wasm-gc` 三后端） |
-| 初验版本 / 终验版本 | `0.1.0`（核心编解码、稀疏 Merkleization 与单字段证明）/ `0.2.2`（多字段证明、路径编译、增量缓存、EIP-7495 / EIP-7916 扩展、标准 Apache-2.0 全文核验与红队算术边界加固） |
+| 工具链版本 | `moonc v1.0.0-rc3+59b6157b9`（支持 `native`、`js`、`wasm-gc`、`wasm` 四后端） |
+| 初验版本 / 终验版本 | `0.1.0`（核心编解码、稀疏 Merkleization 与单字段证明）/ `0.3.0`（多字段证明、类型化路径级证明校验、局部切片与原位变长偏移补丁、增量缓存、EIP-7495 / EIP-7916 扩展、标准 Apache-2.0 全文核验与 126 组外部差分） |
 | 规范依据 | Ethereum Consensus Specs SSZ（Simple Serialize）、Merkle Proofs（Generalized Index）、EIP-7495 `StableContainer`、EIP-7916 `ProgressiveList`、NIST FIPS 180-4 SHA-256 |
 
 ## 2. 项目最终定位与完整数据流
@@ -178,13 +178,13 @@ SSZ 不仅是序列化格式，也是 Ethereum 共识层把复杂嵌套状态映
 
 ## 13. CI 设计
 
-GitHub Actions（`.github/workflows/ci.yml`）使用 `hustcer/setup-moonbit@v1.22` 安装官方当前发布工具链（`moonc v1.0.0-rc2+ca74ebe6d`），包含：
+GitHub Actions（`.github/workflows/ci.yml`）使用 `hustcer/setup-moonbit@v1.27` 安装官方当前发布工具链（`moonc v1.0.0-rc3+59b6157b9`），包含：
 
 - 许可证完整性门禁：`sha256sum` 强校验根目录及线上发布包 `LICENSE` 与官方 Apache-2.0 原文一致。
-- 格式与静态检查：`moon fmt --check`、`moon check --target native/js/wasm-gc --deny-warn`。
-- 三后端测试：`moon test --target native/js/wasm-gc --deny-warn`。
-- Debug 与 Release 构建、接口与示例：三后端 `moon build` 与 `moon build --release`、`moon info`、全部 10 个示例运行、native Release CLI 子命令与错误退出码实测。
-- 外部互操作与在线安装作业：安装 `remerkleable` 执行 90 组差分测试，并在干净环境执行 `moon add SongYZZZ/moon-ssz@0.2.2` 三后端消费者验证。
+- 格式与静态检查：`moon fmt --check`、`moon check --target all --deny-warn`。
+- 四后端 Debug 与 Release 测试：`moon test --target all --deny-warn` 与 `moon test --target all --release --deny-warn`（177/177）。
+- Debug 与 Release 构建、接口与示例：`moon build` 与 `moon build --release`、`moon info`、全部 11 个示例运行、native Release CLI 14 子命令与错误退出码实测。
+- 外部互操作与在线安装作业：安装 `remerkleable` 执行 126 组差分测试，并在干净环境执行 `moon add SongYZZZ/moon-ssz@0.3.0` 四后端消费者验证。
 
 ## 14. 文档目标
 
@@ -215,7 +215,7 @@ GitHub Actions（`.github/workflows/ci.yml`）使用 `hustcer/setup-moonbit@v1.2
 
 1. `moon fmt --check`、`moon check --deny-warn` 与 `moon test --deny-warn` 在 `native`、`js`、`wasm-gc` 三后端全部零告警通过。
 2. `scripts/diff_remerkleable.py` 对 Ethereum 官方 `remerkleable` 的全部有效/无效及证明用例 100% 一致（0 差异）。
-3. 10 个示例与 12 个 CLI 命令均可直接运行，打包清单 `moon package --list` 干净无冗余构建产物。
+3. 11 个示例与 14 个 CLI 命令均可直接运行，打包清单 `moon package --list` 干净无冗余构建产物。
 4. 有效 MoonBit 代码量达到 4,200–6,000 行，文档与实测数字严格一致，Git 历史清晰可追溯。
 
 ## 19. 初验与终验目标摘要
@@ -228,4 +228,4 @@ GitHub Actions（`.github/workflows/ci.yml`）使用 `hustcer/setup-moonbit@v1.2
 | 具名测试 / 属性测试 | ≥ 90 个 / ≥ 500 轮 | ≥ 160 个 / ≥ 1,000 轮 |
 | 外部差分验证 | 内部向量 + 对抗测试 | `remerkleable` ≥ 60 组用例 0 不一致 |
 | 可运行示例 / CLI 命令 | 5 个示例 / 基础命令 | 10 个示例 / 12 个命令 |
-| 目标后端 | `native` / `js` / `wasm-gc` | `native` / `js` / `wasm-gc` 全绿 + CI 验证 `moonc v1.0.0-rc2+ca74ebe6d` |
+| 目标后端 | `native` / `js` / `wasm-gc` | `native` / `js` / `wasm-gc` / `wasm` 全绿 + CI 验证 `moonc v1.0.0-rc3+59b6157b9` |

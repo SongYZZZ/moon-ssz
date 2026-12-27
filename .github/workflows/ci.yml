@@ -33,17 +33,14 @@ jobs:
       - name: Check formatting
         run: moon fmt --check
 
-      - name: Type-check across all three backends (deny warnings)
+      - name: Type-check across all targets (deny warnings)
         run: |
-          moon check --target native --deny-warn
-          moon check --target js --deny-warn
-          moon check --target wasm-gc --deny-warn
+          moon check --target all --deny-warn
 
-      - name: Run full test suite across all three backends
+      - name: Run full test suite across all targets (debug & release, deny warnings)
         run: |
-          moon test --target native --deny-warn
-          moon test --target js --deny-warn
-          moon test --target wasm-gc --deny-warn
+          moon test --target all --deny-warn
+          moon test --target all --release --deny-warn
 
       - name: Build Debug & Release across all three backends and check generated interface
         run: |
@@ -63,10 +60,11 @@ jobs:
           moon run cmd/main --target wasm-gc -- version
           BIN="_build/native/release/build/cmd/main/main.exe"
           if [ ! -f "$BIN" ]; then BIN="_build/native/release/build/cmd/main/main"; fi
-          "$BIN" version | grep -q '"version":"0.2.4"'
-          "$BIN" help | grep -q '"slice"'
+          "$BIN" version | grep -q '"version":"0.3.0"'
+          "$BIN" help | grep -q '"patch"'
           "$BIN" encode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '{"a":"42","b":true}' | grep -q '0x2a0000000000000001'
           "$BIN" slice '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' b | grep -q '"value":true'
+          "$BIN" patch '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' b false | grep -q '0x2a0000000000000000'
           "$BIN" decode '{"kind":"container","name":"Pair","fields":[{"name":"a","type":"uint64"},{"name":"b","type":"bool"}]}' '0x2a0000000000000001' | grep -q '"a":"42"'
           "$BIN" hash-tree-root '{"kind":"list","element":"uint64","limit":"1099511627776"}' '["100","200","300","400"]' | grep -q '"ok":true'
           "$BIN" gindex '{"kind":"container","name":"BeaconBlockHeader","fields":[{"name":"slot","type":"uint64"},{"name":"proposer_index","type":"uint64"},{"name":"parent_root","type":"bytes32"},{"name":"state_root","type":"bytes32"},{"name":"body_root","type":"bytes32"}]}' state_root | grep -q '"gindex":"11"'
@@ -77,9 +75,9 @@ jobs:
             exit 1
           fi
 
-      - name: Run all 10 examples
+      - name: Run all 11 examples
         run: |
-          for ex in basic_codec bitlist_bitvector beacon_header_root sparse_large_list single_merkle_proof multi_merkle_proof path_to_gindex union_and_nested stable_and_progressive adversarial_malformed; do
+          for ex in basic_codec bitlist_bitvector beacon_header_root sparse_large_list single_merkle_proof multi_merkle_proof path_to_gindex union_and_nested stable_and_progressive adversarial_malformed slice_and_patch; do
             echo "=== Running examples/$ex ==="
             moon run "examples/$ex"
           done
@@ -109,11 +107,11 @@ jobs:
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1.27
 
-      - name: Run 90-case remerkleable differential suite
+      - name: Run 126-case remerkleable + EIP-7495/7916 differential suite
         run: python3 scripts/diff_remerkleable.py
 
   registry-install:
-    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.2.4)
+    name: Clean mooncakes.io Install (moon add SongYZZZ/moon-ssz@0.3.0)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/setup-node@v4
@@ -122,13 +120,13 @@ jobs:
 
       - uses: hustcer/setup-moonbit@v1.27
 
-      - name: Install from mooncakes.io and run public API on native, js, and wasm-gc
+      - name: Install from mooncakes.io and run public API on native, js, wasm-gc, and wasm
         run: |
           mkdir -p /tmp/ssz-consumer && cd /tmp/ssz-consumer
           moon update
           moon new consumer
           cd consumer
-          moon add SongYZZZ/moon-ssz@0.2.4
+          moon add SongYZZZ/moon-ssz@0.3.0
           echo "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  .mooncakes/SongYZZZ/moon-ssz/LICENSE" | sha256sum -c -
           cat > cmd/main/moon.pkg <<'EOF'
           import {
@@ -156,3 +154,4 @@ jobs:
           moon run --target native cmd/main
           moon run --target js cmd/main
           moon run --target wasm-gc cmd/main
+          moon run --target wasm cmd/main

@@ -90,3 +90,37 @@ test "CLI rejects invalid commands, wrong arity, and malformed SSZ cleanly" {
   let bad_gindex = run_cli(["gindex", "\"uint64\"", "missing"])
   assert_true(bad_gindex.contains("\"kind\":\"InvalidPath\""), msg="bad path")
 }
+
+///|
+test "CLI slice and patch subcommands handle fixed, variable-delta, and bit-index targets" {
+  let schema = "{\"kind\":\"container\",\"name\":\"Msg\",\"fields\":[{\"name\":\"id\",\"type\":\"uint64\"},{\"name\":\"body\",\"type\":{\"kind\":\"byte_list\",\"limit\":\"32\"}},{\"name\":\"flags\",\"type\":{\"kind\":\"bitvector\",\"length\":8}}]}"
+  let val = "{\"id\":\"7\",\"body\":\"0xaabb\",\"flags\":[true,false,false,false,false,false,false,false]}"
+  let enc = run_cli(["encode", schema, val])
+  assert_true(enc.contains("\"ok\":true"))
+  let raw_hex = "0x07000000000000000d00000001aabb"
+  assert_true(enc.contains(raw_hex))
+
+  let sl_bit = run_cli(["slice", schema, raw_hex, "flags[0]"])
+  // Byte-level slice rejects non-byte-aligned single bit, while patch supports bit-index updates
+  assert_true(sl_bit.contains("\"ok\":false"))
+  let sl_body = run_cli(["slice", schema, raw_hex, "body"])
+  assert_true(sl_body.contains("\"value\":\"0xaabb\""))
+
+  let p1 = run_cli(["patch", schema, raw_hex, "body", "\"0x10203040\""])
+  assert_true(p1.contains("\"ok\":true"))
+  assert_true(p1.contains("\"old_bytes\":15"))
+  assert_true(p1.contains("\"new_bytes\":17"))
+  assert_true(
+    p1.contains("\"ssz_hex\":\"0x07000000000000000d0000000110203040\""),
+  )
+
+  let p2 = run_cli([
+    "patch", schema, "0x07000000000000000d0000000110203040", "flags[3]", "true",
+  ])
+  assert_true(
+    p2.contains("\"ssz_hex\":\"0x07000000000000000d0000000910203040\""),
+  )
+
+  let p_bad = run_cli(["patch", schema, raw_hex, "missing_field", "\"1\""])
+  assert_true(p_bad.contains("\"ok\":false"))
+}

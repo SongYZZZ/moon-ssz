@@ -2,19 +2,19 @@
 
 ## 1. Layered Module Layout
 
-`SongYZZZ/moon-ssz` is organized as a single dependency-free root library package plus a thin cross-target CLI entrypoint (`cmd/main/`) and 10 standalone example packages (`examples/*/`).
+`SongYZZZ/moon-ssz` (`v0.3.0`) is organized as a single dependency-free root library package plus a thin cross-target CLI entrypoint (`cmd/main/`) and 11 standalone example packages (`examples/*/`).
 
 ```text
   cmd/main/ (thin entrypoint + target-specific cli_exit_*.mbt)
        |
        v
-  cli.mbt (pure run_cli dispatcher -> JSON)
+  cli.mbt (pure run_cli dispatcher -> JSON, 14 commands)
        |
        +--> schema_dsl.mbt / json_codec.mbt (Schema DSL & JSON interchange)
-       +--> codec.mbt (canonical SSZ encoder & strict decoder)
+       +--> codec.mbt / slice.mbt (canonical SSZ codec + zero-full-decode slice & patch)
        +--> merkle.mbt (sparse zero-hash HashTreeRoot & EIP-7916 progressive tree)
        +--> gindex.mbt / proof.mbt (checked UInt64 Gindex, Single-Proof & Multi-Proof)
-       +--> path.mbt / cache.mbt (Path-to-Gindex compiler & O(log N) MerkleCache)
+       +--> path.mbt / cache.mbt (Path-to-Gindex, typed path proof verifiers & MerkleCache)
        |
        v
   schema.mbt / value.mbt / sha256.mbt / uint256.mbt / hex.mbt / budget.mbt / error.mbt

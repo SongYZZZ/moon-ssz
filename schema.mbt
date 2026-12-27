@@ -341,7 +341,16 @@ fn validate_schema_inner(
               "fixed Vector byte length overflows Int32",
             )
           }
-        None => ()
+        None =>
+          if n.to_int64() * 4L > MAX_FIXED_SSZ_BYTES {
+            raise make_error(
+              Schema,
+              InvalidSchema,
+              0,
+              path,
+              "variable Vector offset table byte length overflows Int32",
+            )
+          }
       }
     }
     List(elem, _) =>

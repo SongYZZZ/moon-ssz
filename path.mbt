@@ -561,3 +561,219 @@ pub fn prove_paths(
     Err(e) => Err(e)
   }
 }
+
+///|
+fn compute_path_expected_leaf(
+  schema : SszType,
+  path_str : String,
+  claimed_val : SszValue,
+  budget : SszBudget,
+) -> (UInt64, Array[Byte]) raise {
+  let gindex = match compile_path_with_budget(schema, path_str, budget) {
+    Ok(g) => g
+    Err(e) => raise e
+  }
+  let segs = parse_ssz_path_inner(path_str)
+  let mut cur_ty = schema
+  let mut is_meta_u64 = false
+  let mut is_raw_chunk = false
+  for seg in segs {
+    match seg {
+      MetaLength | MetaSelector => is_meta_u64 = true
+      MetaActiveFields =>
+        match cur_ty {
+          StableContainer(_, _, max_fields) => cur_ty = Bitvector(max_fields)
+          _ => ()
+        }
+      Field(fname) =>
+        match cur_ty {
+          Container(_, fields) | StableContainer(_, fields, _) =>
+            for i = 0; i < fields.length(); i = i + 1 {
+              if fields[i].name == fname {
+                cur_ty = fields[i].field_type
+                break
+              }
+            }
+          _ => ()
+        }
+      Index(idx) =>
+        match cur_ty {
+          Vector(elem_ty, _) | List(elem_ty, _) | ProgressiveList(elem_ty) =>
+            if elem_ty.is_basic() {
+              is_raw_chunk = true
+            } else {
+              cur_ty = elem_ty
+            }
+          ByteVector(_)
+          | ByteList(_)
+          | Bitvector(_)
+          | Bitlist(_)
+          | ProgressiveBitlist => is_raw_chunk = true
+          Union(variants) =>
+            match variants[idx.to_int()] {
+              None => is_raw_chunk = true
+              Some(vty) => cur_ty = vty
+            }
+          _ => ()
+        }
+    }
+  }
+  let expected_leaf = if is_meta_u64 {
+    match claimed_val {
+      VUint64(v) => u64_to_chunk(v)
+      _ =>
+        raise make_error(
+          Proof,
+          TypeMismatch,
+          0,
+          path_str,
+          "metadata path '\{path_str}' requires a VUint64 value",
+        )
+    }
+  } else if is_raw_chunk {
+    match claimed_val {
+      VBytes(bs) =>
+        if bs.length() == 32 {
+          clone_bytes(bs)
+        } else {
+          raise make_error(
+            Proof,
+            LengthOutOfBounds,
+            0,
+            path_str,
+            "packed 32-byte chunk path '\{path_str}' requires 32-byte VBytes, got \{bs.length()}",
+          )
+        }
+      _ =>
+        raise make_error(
+          Proof,
+          TypeMismatch,
+          0,
+          path_str,
+          "packed 32-byte chunk path '\{path_str}' requires VBytes(32)",
+        )
+    }
+  } else {
+    hash_tree_root_inner(cur_ty, claimed_val, 0, budget, path_str)
+  }
+  (gindex, expected_leaf)
+}
+
+///|
+/// Verify a `SingleProof` against `expected_root` while checking both the compiled
+/// generalized index of `path_str` and the typed `HashTreeRoot` of `claimed_val`.
+pub fn verify_single_proof_by_path(
+  schema : SszType,
+  path_str : String,
+  claimed_val : SszValue,
+  proof : SingleProof,
+  expected_root : Array[Byte],
+) -> Result[Bool, SszError] {
+  verify_single_proof_by_path_with_budget(
+    schema,
+    path_str,
+    claimed_val,
+    proof,
+    expected_root,
+    SszBudget::default(),
+  )
+}
+
+///|
+/// Verify a `SingleProof` by typed path under an explicit `SszBudget`.
+pub fn verify_single_proof_by_path_with_budget(
+  schema : SszType,
+  path_str : String,
+  claimed_val : SszValue,
+  proof : SingleProof,
+  expected_root : Array[Byte],
+  budget : SszBudget,
+) -> Result[Bool, SszError] {
+  try {
+    validate_budget_inner(budget)
+    validate_schema_inner(schema, 0, budget.max_depth, "")
+    let (expected_gindex, expected_leaf) = compute_path_expected_leaf(
+      schema, path_str, claimed_val, budget,
+    )
+    if proof.gindex != expected_gindex ||
+      !bytes_equal(proof.leaf, expected_leaf) {
+      return Ok(false)
+    }
+    verify_single_proof_with_budget(proof, expected_root, budget)
+  } catch {
+    e => Err(unwrap_ssz_error(e))
+  }
+}
+
+///|
+/// Verify a `MultiProof` against `expected_root` while checking that every path in `paths`
+/// matches `proof.gindices[i]` and every `claimed_values[i]` hashes to `proof.leaves[i]`.
+pub fn verify_multi_proof_by_paths(
+  schema : SszType,
+  paths : Array[String],
+  claimed_values : Array[SszValue],
+  proof : MultiProof,
+  expected_root : Array[Byte],
+) -> Result[Bool, SszError] {
+  verify_multi_proof_by_paths_with_budget(
+    schema,
+    paths,
+    claimed_values,
+    proof,
+    expected_root,
+    SszBudget::default(),
+  )
+}
+
+///|
+/// Verify a `MultiProof` by typed paths under an explicit `SszBudget`.
+pub fn verify_multi_proof_by_paths_with_budget(
+  schema : SszType,
+  paths : Array[String],
+  claimed_values : Array[SszValue],
+  proof : MultiProof,
+  expected_root : Array[Byte],
+  budget : SszBudget,
+) -> Result[Bool, SszError] {
+  try {
+    validate_budget_inner(budget)
+    validate_schema_inner(schema, 0, budget.max_depth, "")
+    if paths.length() == 0 {
+      raise make_error(
+        Proof,
+        InvalidProof,
+        0,
+        "",
+        "verify_multi_proof_by_paths requires at least one path",
+      )
+    }
+    if paths.length() != claimed_values.length() {
+      raise make_error(
+        Proof,
+        InvalidProof,
+        0,
+        "",
+        "paths length (\{paths.length()}) must match claimed_values length (\{claimed_values.length()})",
+      )
+    }
+    if proof.gindices.length() != paths.length() ||
+      proof.leaves.length() != paths.length() {
+      return Ok(false)
+    }
+    for i = 0; i < paths.length(); i = i + 1 {
+      let (expected_gindex, expected_leaf) = compute_path_expected_leaf(
+        schema,
+        paths[i],
+        claimed_values[i],
+        budget,
+      )
+      if proof.gindices[i] != expected_gindex ||
+        !bytes_equal(proof.leaves[i], expected_leaf) {
+        return Ok(false)
+      }
+    }
+    verify_multi_proof_with_budget(proof, expected_root, budget)
+  } catch {
+    e => Err(unwrap_ssz_error(e))
+  }
+}

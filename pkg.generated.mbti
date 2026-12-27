@@ -110,6 +110,10 @@ pub fn prove_by_path(SszType, SszValue, String) -> Result[SingleProof, SszError]
 
 pub fn prove_paths(SszType, SszValue, Array[String]) -> Result[MultiProof, SszError]
 
+pub fn resolve_slice_value_type(SszType, Array[Byte], String) -> Result[SszType, SszError]
+
+pub fn resolve_slice_value_type_with_budget(SszType, Array[Byte], String, SszBudget) -> Result[SszType, SszError]
+
 pub fn run_cli(Array[String]) -> String
 
 pub fn sha256(Array[Byte]) -> Array[Byte]
@@ -145,6 +149,10 @@ pub fn ssz_encode_with_budget(SszType, SszValue, SszBudget) -> Result[Array[Byte
 pub fn ssz_field(String, SszType) -> SszField
 
 pub fn ssz_list(SszType, UInt64) -> SszType
+
+pub fn ssz_patch_by_path(SszType, Array[Byte], String, SszValue) -> Result[Array[Byte], SszError]
+
+pub fn ssz_patch_by_path_with_budget(SszType, Array[Byte], String, SszValue, SszBudget) -> Result[Array[Byte], SszError]
 
 pub fn ssz_progressive_bitlist() -> SszType
 
@@ -214,9 +222,17 @@ pub fn value_to_json(SszValue) -> String
 
 pub fn verify_multi_proof(MultiProof, Array[Byte]) -> Result[Bool, SszError]
 
+pub fn verify_multi_proof_by_paths(SszType, Array[String], Array[SszValue], MultiProof, Array[Byte]) -> Result[Bool, SszError]
+
+pub fn verify_multi_proof_by_paths_with_budget(SszType, Array[String], Array[SszValue], MultiProof, Array[Byte], SszBudget) -> Result[Bool, SszError]
+
 pub fn verify_multi_proof_with_budget(MultiProof, Array[Byte], SszBudget) -> Result[Bool, SszError]
 
 pub fn verify_single_proof(SingleProof, Array[Byte]) -> Result[Bool, SszError]
+
+pub fn verify_single_proof_by_path(SszType, String, SszValue, SingleProof, Array[Byte]) -> Result[Bool, SszError]
+
+pub fn verify_single_proof_by_path_with_budget(SszType, String, SszValue, SingleProof, Array[Byte], SszBudget) -> Result[Bool, SszError]
 
 pub fn verify_single_proof_with_budget(SingleProof, Array[Byte], SszBudget) -> Result[Bool, SszError]
 

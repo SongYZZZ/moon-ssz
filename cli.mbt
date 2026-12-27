@@ -435,6 +435,38 @@ pub fn run_cli(args : Array[String]) -> String {
     let p_esc = json_escape(args[3])
     return "{\"ok\":true,\"command\":\"slice\",\"path\":\"\{p_esc}\",\"start\":\{sl.start()},\"end\":\{sl.end()},\"bytes\":\{sl.byte_length()},\"ssz_hex\":\"\{shex}\",\"value\":\{vj}}"
   }
+  if cmd == "patch" {
+    if args.length() != 5 {
+      return cli_err_json(
+        "Input", "InvalidJson", "usage: patch <schema-json> <ssz-hex> <path> <new-field-value-json>",
+      )
+    }
+    let ty = match parse_schema_json(args[1]) {
+      Ok(t) => t
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let raw = match hex_to_bytes(args[2]) {
+      Ok(bs) => bs
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let target_ty = match resolve_slice_value_type(ty, raw, args[3]) {
+      Ok(tt) => tt
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let new_val = match value_from_json(target_ty, args[4]) {
+      Ok(v) => v
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let patched = match ssz_patch_by_path(ty, raw, args[3], new_val) {
+      Ok(bs) => bs
+      Err(e) => return cli_from_ssz_err(e)
+    }
+    let p_esc = json_escape(args[3])
+    let phex = bytes_to_hex(patched)
+    let old_n = raw.length()
+    let new_n = patched.length()
+    return "{\"ok\":true,\"command\":\"patch\",\"path\":\"\{p_esc}\",\"old_bytes\":\{old_n},\"new_bytes\":\{new_n},\"ssz_hex\":\"\{phex}\"}"
+  }
   if cmd == "bench" {
     let iters = if args.length() >= 2 {
       match parse_uint64_str(args[1]) {
@@ -452,5 +484,5 @@ pub fn run_cli(args : Array[String]) -> String {
 ///|
 fn help_json() -> String {
   let ver = library_version()
-  "{\"ok\":true,\"command\":\"help\",\"version\":\"\{ver}\",\"commands\":[\"version\",\"help\",\"encode\",\"decode\",\"slice\",\"hash-tree-root\",\"gindex\",\"prove\",\"verify-proof\",\"multiproof\",\"verify-multiproof\",\"inspect\",\"bench\"]}"
+  "{\"ok\":true,\"command\":\"help\",\"version\":\"\{ver}\",\"commands\":[\"version\",\"help\",\"encode\",\"decode\",\"slice\",\"patch\",\"hash-tree-root\",\"gindex\",\"prove\",\"verify-proof\",\"multiproof\",\"verify-multiproof\",\"inspect\",\"bench\"]}"
 }
